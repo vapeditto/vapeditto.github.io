@@ -187,6 +187,8 @@ details p{color:var(--mu);white-space:pre-line;margin:8px 0 0;line-height:1.6}
 /* ===== 여기만 수정하세요 ===== */
 const SHOP_NAME = "VAPE DITTO";
 // 문의 연결 설정. 안 쓰는 항목은 "" 로 비워두면 버튼이 사라져요.
+// 상품 목록을 읽어올 구글 시트 주소 (웹에 게시 → CSV 링크). 비워두면 아래의 샘플 제품이 보여요.
+const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQC7upltBm7jQX0n2m80PMyXr7FQPrHZgSwrtwt_s20cVqSENPd9-WNJk-ihIz316DjBZxIod0ZYr4i/pub?gid=1831734497&single=true&output=csv";
 const PHONE = "010-6463-1103";                                      // 문자 문의를 받을 매장 번호
 const NAVER_URL = "https://talk.naver.com/profile/c/vapeditto";   // 네이버 톡톡 링크
 const UPDATED = "2026-12-18";
@@ -258,13 +260,15 @@ PRODUCTS.push(
 );
 /* ============================ */
 const $=id=>document.getElementById(id),won=n=>n.toLocaleString("ko-KR")+"원";
-PRODUCTS.forEach(p=>{p.opt=p.opt||"맛";p.usage=p.usage||"";p.usageImg=p.usageImg||[];p.info=p.info||"";p.infoImg=p.infoImg||[];
-  if(!p.flavors){p.single=true;p.flavors=[{n:p.name,img:"",s:p.s||"있음",max:p.max}]}});
-const cats=[...Object.keys(CAT_DESC),...new Set(PRODUCTS.map(p=>p.cat))].filter((c,i,a)=>a.indexOf(c)===i&&PRODUCTS.some(p=>p.cat===c));
-let cart={},cur=null,sel={};const lim={},LIMIT=12,BIG=8;
+let cats=[],cart={},cur=null,sel={};const lim={},LIMIT=12,BIG=8;
 document.title=SHOP_NAME+" · 스토어";
-$("upd").textContent="마지막 재고 업데이트 "+UPDATED;
-$("quick").innerHTML=cats.map((c,ci)=>`<a href="#c-${ci}">${c}${EVENTS[c]?' <em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+'</em>':''}${DEALS[c]?' <em class="ev">할인</em>':''}</a>`).join("");
+$("upd").textContent=SHEET_URL?"":"마지막 재고 업데이트 "+UPDATED;
+function prep(){
+  PRODUCTS.forEach(p=>{p.opt=p.opt||"맛";p.usage=p.usage||"";p.usageImg=p.usageImg||[];p.info=p.info||"";p.infoImg=p.infoImg||[];
+    if(!p.flavors||!p.flavors.length){p.single=true;p.flavors=[{n:p.name,img:"",s:p.s||"있음",max:p.max}]}});
+  cats=[...Object.keys(CAT_DESC),...new Set(PRODUCTS.map(p=>p.cat))].filter((c,i,a)=>a.indexOf(c)===i&&PRODUCTS.some(p=>p.cat===c));
+  $("quick").innerHTML=cats.map((c,ci)=>`<a href="#c-${ci}">${c}${EVENTS[c]?' <em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+'</em>':''}${DEALS[c]?' <em class="ev">할인</em>':''}</a>`).join("");
+}
 const dot=s=>s==="없음"?["no","재고 없음"]:s==="소량"?["lo","소량 남음"]:["ok","재고 있음"];
 const ph=(src,n,x="")=>`<div class="img"><i>${n.trim().charAt(0)}</i>${src?`<img src="${src}" alt="${n}" loading="lazy" onerror="this.remove()">`:""}${x}</div>`;
 const tot=()=>Object.values(cart).reduce((a,l)=>a+l.q,0);
@@ -369,8 +373,64 @@ $("evok").onclick=()=>{$("evov").hidden=true};$("evov").onclick=e=>{if(e.target.
 if(!ok)$("gate").hidden=false;else showEvent();
 $("yes").onclick=()=>{try{sessionStorage.setItem("adult","1")}catch(e){}$("gate").hidden=true;showEvent()};
 $("no").onclick=()=>{document.body.innerHTML='<p style="padding:60px 20px;text-align:center">미성년자는 이용할 수 없습니다.</p>'};
-render();
-const hm=location.hash.match(/^#p-([a-z0-9-]+)$/);if(hm){const i=PRODUCTS.findIndex(p=>p.id===hm[1]);if(i>=0)openP(i)}
+// ===== 구글 시트에서 상품 읽어오기 =====
+function parseCSV(s){const rows=[];let r=[],c="",q=false;s=s.replace(/^\uFEFF/,"");
+  for(let i=0;i<s.length;i++){const ch=s[i];
+    if(q){if(ch==='"'){if(s[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===","){r.push(c);c=""}
+    else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&s[i+1]==="\n")i++;r.push(c);c="";rows.push(r);r=[]}
+    else c+=ch}
+  if(c||r.length){r.push(c);rows.push(r)}return rows}
+function fromRows(rows){
+  if(!rows.length)return[];
+  const h=rows[0].map(x=>x.trim()),get=(r,n)=>{const i=h.indexOf(n);return i>=0?(r[i]||"").trim():""};
+  const img=s=>!s?"":/^(https?:|\/|img\/|data:)/.test(s)?s:"img/"+s;
+  const imgs=s=>s.split(/[,\n]/).map(x=>x.trim()).filter(Boolean).map(img);
+  const num=s=>{const n=parseFloat((s||"").replace(/[^\d.]/g,""));return isNaN(n)?undefined:n};
+  const stock=s=>/없|품절/.test(s)?"없음":/소량|적/.test(s)?"소량":/있/.test(s)?"있음":"없음";
+  const map=new Map(),out=[];
+  rows.slice(1).forEach(r=>{
+    if(!r.some(c=>(c||"").trim()))return;
+    if(get(r,"숨김"))return;
+    const cat=get(r,"카테고리"),name=get(r,"제품명");if(!cat||!name)return;
+    const sub=get(r,"소분류"),brand=get(r,"브랜드"),key=[cat,sub,brand,name].join("|");
+    let p=map.get(key);
+    if(!p){p={cat,sub:sub||undefined,brand:brand||undefined,name,price:0,img:"",tag:"",opt:"",desc:"",usage:"",usageImg:[],info:"",infoImg:[],id:"",flavors:[]};map.set(key,p);out.push(p)}
+    if(!p.price)p.price=num(get(r,"가격"))||0;
+    if(!p.img)p.img=img(get(r,"제품사진"));
+    if(!p.tag)p.tag=get(r,"태그");
+    if(!p.opt)p.opt=get(r,"항목이름");
+    if(!p.desc)p.desc=get(r,"설명");
+    if(!p.usage)p.usage=get(r,"사용방법");
+    if(!p.usageImg.length)p.usageImg=imgs(get(r,"사용방법사진"));
+    if(!p.info)p.info=get(r,"제품정보");
+    if(!p.infoImg.length)p.infoImg=imgs(get(r,"제품정보사진"));
+    if(!p.id)p.id=get(r,"링크이름").toLowerCase().replace(/[^a-z0-9-]/g,"");
+    p.flavors.push({n:get(r,"선택항목"),img:img(get(r,"선택항목사진")),s:stock(get(r,"재고")),max:num(get(r,"최대수량")),ml:num(get(r,"용량ml")),ohm:num(get(r,"저항(옴)"))});
+  });
+  out.forEach((p,i)=>{
+    if(!p.id||out.some((o,j)=>j<i&&o.id===p.id))p.id="p"+(i+1);
+    const fl=p.flavors,same=k=>fl.every(f=>f[k]===fl[0][k])?fl[0][k]:undefined;
+    if(fl.length===1&&!fl[0].n){const f=fl[0];p.s=f.s;p.max=f.max;p.ml=f.ml;p.ohm=f.ohm;delete p.flavors;return}
+    fl.forEach((f,k)=>{if(!f.n)f.n="기본 "+(k+1)});
+    p.ml=same("ml");p.ohm=same("ohm");
+    fl.forEach(f=>{if(f.ml===p.ml)delete f.ml;if(f.ohm===p.ohm)delete f.ohm});
+  });
+  return out;
+}
+function start(){prep();render();const hm=location.hash.match(/^#p-([a-z0-9-]+)$/);if(hm){const i=PRODUCTS.findIndex(p=>p.id===hm[1]);if(i>=0)openP(i)}}
+async function load(){
+  if(!SHEET_URL){start();return}
+  $("secs").innerHTML='<div class="empty">상품을 불러오는 중이에요…</div>';
+  let txt=null;
+  try{const r=await fetch(SHEET_URL+(SHEET_URL.includes("?")?"&":"?")+"t="+Date.now());if(!r.ok)throw new Error(r.status);txt=await r.text();try{localStorage.setItem("sheetcache",txt)}catch(e){}}
+  catch(e){console.error("시트를 불러오지 못했어요",e);try{txt=localStorage.getItem("sheetcache")}catch(e2){}}
+  let list=[];try{list=txt?fromRows(parseCSV(txt)):[]}catch(e){console.error(e)}
+  if(!list.length){$("secs").innerHTML='<div class="empty">상품 목록을 불러오지 못했어요.<br>잠시 후 다시 열어 주세요.</div>';return}
+  PRODUCTS.length=0;PRODUCTS.push(...list);start();
+}
+load();
 </script>
 </body>
 </html>
