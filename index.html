@@ -323,7 +323,7 @@ function detail(){
     ${out?`<button class="add" disabled>품절</button>`:q?qtyH(fi,q):`<button class="add" data-fa="${fi}">담기</button>`}${all>q?`<div class="sm">전체 ${all}개 담음</div>`:""}</div>`}).join("")+`</div>`;
   $("pbody").innerHTML=`<button class="px" id="px">✕</button>
   <div class="phead">${ph(p.img,p.name)}<div><div class="nm">${p.name}</div><div class="pr">${won(p.price)}</div>${sp?`<div class="sp">${sp}</div>`:""}<div class="fl" style="flex:none">${p.desc||""}</div></div></div>
-  ${mid}${blk("사용방법",p.usage,p.usageImg)}${infoBlk(p)}${blk("주의사항",WARN,[])}
+  ${mid}${infoBlk(p)}${blk("사용방법",p.usage,p.usageImg)}${blk("주의사항",WARN,[])}
   <div class="btns"><button class="pri" id="pdone">${tot()?"주문서 확인 · "+tot()+"개":"닫기"}</button></div>`;
 }
 const LOW="현재 재고 수량보다 주문 수량이 많아요.\n수량을 줄이거나 문의해 주세요.",NINE="한 제품당 최대 9개까지 담을 수 있어요.\n더 필요하시면 문의해 주세요.";
@@ -346,7 +346,7 @@ const lab=l=>{const p=PRODUCTS[l.pi];return p.single?p.name:p.name+" "+p.flavors
 function msg(){
   const ls=Object.values(cart).map(l=>{const p=PRODUCTS[l.pi],s=spec(p,p.flavors[l.fi]);return `- ${lab(l)}${l.nic!=null?" "+l.nic+"%":""}${s?" ("+s+")":""} x${l.q}`});
   const bn=bonus().filter(b=>b.n>0).map(b=>`\n[${b.cat} ${b.buy}+${b.free} 행사] 증정 ${b.n}개`).join("")+discounts().filter(d=>d.off>0).map(d=>`\n[${d.cat} 할인] -${won(d.off)}`).join("");
-  return `✿ 주문서 ✿\n${ls.join("\n")}${bn}\n\n※ 첫 주문 시, 1회 연령 확인(신분증 확인)이 필요합니다.\n이렇게 주문할게요.`;
+  return `✿ 주문서 ✿\n${ls.join("\n")}${bn}\n\n※ 첫 주문 시, 1회 연령 확인(신분증 확인)이 필요합니다.`;
 }
 function cartUI(){
   const e=Object.entries(cart);
