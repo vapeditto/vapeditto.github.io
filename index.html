@@ -86,7 +86,7 @@ section h2 span{color:var(--mu);font-weight:600}
 .bn{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--ph);font-size:14px;font-weight:600}
 .bn.ok{background:var(--ac);color:var(--act)}
 .hint{font-size:12px;color:var(--mu);margin:10px 0 0}
-textarea{width:100%;height:112px;margin-top:12px;border:0;border-radius:14px;background:var(--ph);color:var(--tx);padding:12px;font-size:13px;font-family:inherit;resize:none}
+textarea{width:100%;height:150px;margin-top:12px;border:0;border-radius:14px;background:var(--ph);color:var(--tx);padding:12px;font-size:13px;font-family:inherit;resize:none}
 .btns{display:flex;gap:8px;margin-top:10px}
 .btns button{flex:1;padding:14px;border-radius:14px;border:0;font-size:15px;font-weight:700;cursor:pointer}
 .ms{background:var(--tx);color:var(--bg)}.nv{background:#03c75a;color:#fff}.g{background:var(--ph);color:var(--tx)}.pri{background:var(--ac);color:var(--act)}.ct{color:var(--wood)}
@@ -133,6 +133,14 @@ details p{color:var(--mu);white-space:pre-line;margin:8px 0 0;line-height:1.6}
 .rail .fl,.grid .fl{font-size:12px}.rail .ct,.grid .ct{margin-top:10px;min-height:14px;font-size:11px}
 .rail .img i,.grid .img i{font-size:40px}.rail .img,.grid .img{border-radius:16px}
 }
+.ov.c{align-items:center;padding:20px}
+.pop{background:var(--card);width:100%;max-width:380px;border-radius:28px;padding:26px 22px 22px;text-align:center}
+.pop img{width:100%;border-radius:18px;margin-bottom:14px;display:block}
+.pop h3{margin:0 0 8px;font-size:24px;letter-spacing:-.5px}
+.pop p{margin:0 0 18px;color:var(--mu);font-size:15px;line-height:1.6;white-space:pre-line}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;z-index:40;width:max-content;max-width:min(360px,90vw);text-align:center;line-height:1.5;white-space:pre-line;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}
+.dc{font-size:14px;color:var(--mu);font-weight:600;margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -166,6 +174,9 @@ details p{color:var(--mu);white-space:pre-line;margin:8px 0 0;line-height:1.6}
 
 <div class="ov" id="pov" hidden><div class="sheet" id="pbody"></div></div>
 
+<div class="ov c" id="evov" hidden><div class="pop"><div id="evimg"></div><h3 id="evt"></h3><p id="evp"></p><div class="btns"><button class="pri" id="evok">확인</button></div></div></div>
+<div class="toast" id="toast" hidden></div>
+
 <div class="ov" id="gate" hidden><div class="sheet gate">
   <h3>성인 인증</h3>
   <p>이 페이지는 만 19세 이상만 이용할 수 있습니다.</p>
@@ -181,6 +192,12 @@ const NAVER_URL = "https://talk.naver.com/profile/c/vapeditto";   // 네이버 �
 const UPDATED = "2026-12-18";
 // 행사: 카테고리별 N개 구매 시 M개 증정 (행사 없는 카테고리는 지우면 돼요)
 const EVENTS = {"일회용":{buy:10, free:1}};
+// 금액 할인: 카테고리별로 N개 담으면 할인 (큰 구간부터 자동 계산, 여러 제품을 섞어도 합산)
+// 액상: 3병 10,000원 / 2병 5,000원 할인. 예) 3병=1만원, 5병=1만원+5천원, 6병=2만원
+const DEALS = {"액상":{unit:"병",label:"2병 5천원 · 3병 1만원 할인",tiers:[{buy:3,off:10000},{buy:2,off:5000}]}};
+// 행사 팝업: 주소 뒤에 ?event 를 붙인 링크(https://vapeditto.github.io/?event)로 들어온 손님에게만 떠요. 평소엔 안 떠요.
+// 행사가 끝나면 title을 "" 로 비우세요. img는 팝업에 넣을 사진 경로(없으면 "")
+const EVENT = {title:"행사 안내 (샘플)", text:"여기에 행사 내용을 적어주세요.\n예) 12/20~12/31 전 제품 특별 행사", img:"", btn:"확인"};
 // 카테고리 설명 문구 (제목 옆 회색 글씨)
 const CAT_DESC = {"일회용":"가볍게, 바로.","액상":"깊은 맛, 가득.","기기":"손에 쏙, 딱 맞게.","팟/코일":"필요할 때, 바로.","RELX Pod Pro2":"RELX Pod Pro2 전용.","니코틴 파우치":"연기 없이 간편하게.","엔드퍼프":"엔드퍼프 라인업."};
 // ===== 제품 목록 (아래만 고치면 돼요) =====
@@ -194,13 +211,14 @@ const SUBS={"엔드퍼프":["액상 단품","스타터킷","소모품"]};
 // usage, info: 글 / usageImg, infoImg: 사진 경로 목록 (예: ["img/a-1.jpg","img/a-2.jpg"]). 글만, 사진만, 둘 다 가능
 // 일회용은 니코틴 농도별로 제품을 따로 올려요. 예: "샘플 일회용 A 1%", "샘플 일회용 A 2%"
 // flavors 없이 s:"있음"만 적으면 맛 선택 없는 단품 제품이 돼요.
+// max: 실제 남은 개수(손님에게는 안 보여요). 손님이 이보다 많이 담으려 하면 그때만 안내가 떠요. 안 적으면 제한 없음(최대 9개)
 const PRODUCTS=[
  // ── 일회용 ── (농도별로 제품을 따로 올려요)
  {id:"a1",cat:"일회용",name:"샘플 일회용 A 1%",price:12000,img:"",tag:"NEW",opt:"맛",
   desc:"여기에 제품 한 줄 설명을 적어주세요.",
   usage:"1. 포장을 뜯고 마우스피스를 확인해요.\n2. 흡입하면 자동으로 작동해요.\n3. 사용 후 서늘한 곳에 보관해요.",usageImg:[],
   info:"용량, 퍼프 수, 구성품 등을 적어주세요.",infoImg:[],
-  flavors:[{n:"딸기 우유",img:"",s:"있음"},{n:"청포도 아이스",img:"",s:"소량"},{n:"복숭아 요거트",img:"",s:"없음"},{n:"망고 소다",img:"",s:"있음"}]},
+  flavors:[{n:"딸기 우유",img:"",s:"있음"},{n:"청포도 아이스",img:"",s:"소량",max:2},{n:"복숭아 요거트",img:"",s:"없음"},{n:"망고 소다",img:"",s:"있음"}]},
  {id:"a2",cat:"일회용",name:"샘플 일회용 A 2%",price:12000,img:"",tag:"",opt:"맛",
   flavors:[{n:"딸기 우유",img:"",s:"있음"},{n:"청포도 아이스",img:"",s:"있음"},{n:"레몬 민트",img:"",s:"소량"}]},
  {id:"b5",cat:"일회용",name:"샘플 일회용 B 5%",price:15000,img:"",tag:"",opt:"맛",
@@ -233,7 +251,7 @@ let _l=0;
 const L=(brand,name,price,ml,s,img="",id)=>({id:id||"l"+(++_l),cat:"액상",brand,name,price,ml,s,img,usage:LIQ_USAGE,usageImg:LIQ_USAGE_IMG});
 PRODUCTS.push(
  L("브랜드 A","샘플 블루베리 민트",18000,30,"있음"),
- L("브랜드 A","샘플 멜론 소다",18000,30,"소량"),
+ {...L("브랜드 A","샘플 멜론 소다",18000,30,"소량"),max:2},
  L("브랜드 B","샘플 복숭아",22000,60,"있음"),
  L("브랜드 B","샘플 자몽",22000,60,"없음"),
  L("브랜드 C","샘플 청포도",16000,30,"있음")
@@ -241,12 +259,12 @@ PRODUCTS.push(
 /* ============================ */
 const $=id=>document.getElementById(id),won=n=>n.toLocaleString("ko-KR")+"원";
 PRODUCTS.forEach(p=>{p.opt=p.opt||"맛";p.usage=p.usage||"";p.usageImg=p.usageImg||[];p.info=p.info||"";p.infoImg=p.infoImg||[];
-  if(!p.flavors){p.single=true;p.flavors=[{n:p.name,img:"",s:p.s||"있음"}]}});
+  if(!p.flavors){p.single=true;p.flavors=[{n:p.name,img:"",s:p.s||"있음",max:p.max}]}});
 const cats=[...Object.keys(CAT_DESC),...new Set(PRODUCTS.map(p=>p.cat))].filter((c,i,a)=>a.indexOf(c)===i&&PRODUCTS.some(p=>p.cat===c));
 let cart={},cur=null,sel={};const lim={},LIMIT=12,BIG=8;
 document.title=SHOP_NAME+" · 스토어";
 $("upd").textContent="마지막 재고 업데이트 "+UPDATED;
-$("quick").innerHTML=cats.map((c,ci)=>`<a href="#c-${ci}">${c}${EVENTS[c]?' <em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+'</em>':''}</a>`).join("");
+$("quick").innerHTML=cats.map((c,ci)=>`<a href="#c-${ci}">${c}${EVENTS[c]?' <em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+'</em>':''}${DEALS[c]?' <em class="ev">할인</em>':''}</a>`).join("");
 const dot=s=>s==="없음"?["no","재고 없음"]:s==="소량"?["lo","소량 남음"]:["ok","재고 있음"];
 const ph=(src,n,x="")=>`<div class="img"><i>${n.trim().charAt(0)}</i>${src?`<img src="${src}" alt="${n}" loading="lazy" onerror="this.remove()">`:""}${x}</div>`;
 const tot=()=>Object.values(cart).reduce((a,l)=>a+l.q,0);
@@ -271,7 +289,7 @@ function render(){
     if(!list.length)return"";
     const so=SUBS[c]||[],subs=[...new Set(list.map(x=>x.p.sub||""))].sort((a,b)=>so.indexOf(a)-so.indexOf(b));
     const body=subs.length===1&&subs[0]===""?listHTML(list,"k"+ci):subs.map((s,si)=>(s?`<h3 class="subh">${s}</h3>`:"")+listHTML(list.filter(x=>(x.p.sub||"")===s),"k"+ci+"-"+si)).join("");
-    return `<section id="c-${ci}"><h2>${c}. <span>${CAT_DESC[c]||""}</span>${EVENTS[c]?'<em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+' 행사</em>':''}</h2>${body}</section>`;
+    return `<section id="c-${ci}"><h2>${c}. <span>${CAT_DESC[c]||""}</span>${EVENTS[c]?'<em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+' 행사</em>':''}${DEALS[c]?'<em class="ev">'+DEALS[c].label+'</em>':''}</h2>${body}</section>`;
   }).join("");
   $("secs").innerHTML=html||`<div class="empty">검색 결과가 없어요.</div>`;sync();
 }
@@ -291,25 +309,37 @@ function detail(){
   ${mid}${blk("사용방법",p.usage,p.usageImg)}${blk("제품 정보",p.info,p.infoImg)}${blk("주의사항",WARN,[])}
   <div class="btns"><button class="pri" id="pdone">${tot()?"주문서 확인 · "+tot()+"개":"닫기"}</button></div>`;
 }
-function add(fi,d){const f=PRODUCTS[cur].flavors[fi],n=nicOf(f,fi),k=cur+"|"+fi+"|"+(n??""),l=cart[k]||{pi:cur,fi,nic:n,q:0};l.q=Math.max(0,Math.min(9,l.q+d));l.q?cart[k]=l:delete cart[k]}
-function addQ(i){const k=i+"|0|",l=cart[k]||{pi:i,fi:0,nic:null,q:0};l.q=Math.min(9,l.q+1);cart[k]=l;sync()}
+const LOW="현재 재고 수량보다 주문 수량이 많아요.\n수량을 줄이거나 문의해 주세요.",NINE="한 제품당 최대 9개까지 담을 수 있어요.\n더 필요하시면 문의해 주세요.";
+function toast(m){const e=$("toast");e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{e.hidden=true},2800)}
+function add(fi,d){const f=PRODUCTS[cur].flavors[fi],n=nicOf(f,fi),k=cur+"|"+fi+"|"+(n??""),l=cart[k]||{pi:cur,fi,nic:n,q:0};if(d>0&&l.q+d>(f.max??99)){toast(LOW);return false}
+  if(d>0&&l.q>=9){toast(NINE);return false}
+  l.q=Math.max(0,Math.min(9,l.q+d));l.q?cart[k]=l:delete cart[k]}
+function addQ(i){const f=PRODUCTS[i].flavors[0],k=i+"|0|",l=cart[k]||{pi:i,fi:0,nic:null,q:0};
+  if(l.q+1>(f.max??99)){toast(LOW);return false}
+  if(l.q>=9){toast(NINE);return false}
+  l.q+=1;cart[k]=l;sync()}
 function openP(i){cur=i;sel={};$("pov").hidden=false;detail();$("pbody").scrollTop=0;sync();try{history.replaceState(null,"","#p-"+PRODUCTS[i].id)}catch(e){}}
 function closeP(){cur=null;$("pov").hidden=true;sync();try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
 function bonus(){return Object.entries(EVENTS).map(([cat,e])=>{const q=Object.values(cart).reduce((a,l)=>a+(PRODUCTS[l.pi].cat===cat?l.q:0),0);return {cat,buy:e.buy,free:e.free,q,n:Math.floor(q/e.buy)*e.free}}).filter(b=>b.q>0)}
+const dealOff=(c,q)=>{let r=q,o=0;for(const x of [...DEALS[c].tiers].sort((a,b)=>b.buy-a.buy)){while(r>=x.buy){o+=x.off;r-=x.buy}}return o};
+function discounts(){return Object.keys(DEALS).map(cat=>{const q=Object.values(cart).reduce((a,l)=>a+(PRODUCTS[l.pi].cat===cat?l.q:0),0);return {cat,q,off:dealOff(cat,q)}}).filter(d=>d.q>0)}
+function dealBanners(){return discounts().map(d=>{const D=DEALS[d.cat];let h=d.off>0?`<div class="bn ok">${d.cat} ${d.q}${D.unit} · ${won(d.off)} 할인 적용!</div>`:"";
+  for(let k=1;k<=3;k++){const o=dealOff(d.cat,d.q+k);if(o>d.off){h+=`<div class="bn">${k}${D.unit} 더 담으면 ${d.off>0?"총 ":""}${won(o)} 할인 (${d.cat})</div>`;break}}return h}).join("")}
 const lab=l=>{const p=PRODUCTS[l.pi];return p.single?p.name:p.name+" "+p.flavors[l.fi].n};
 function msg(){
   const ls=Object.values(cart).map(l=>{const p=PRODUCTS[l.pi],s=spec(p,p.flavors[l.fi]);return `- ${lab(l)}${l.nic!=null?" "+l.nic+"%":""}${s?" ("+s+")":""} x${l.q}`});
-  const bn=bonus().filter(b=>b.n>0).map(b=>`\n[${b.cat} ${b.buy}+${b.free} 행사] 증정 ${b.n}개`).join("");
-  return `✿ 주문서 ✿\n${ls.join("\n")}${bn}\n\n※ 첫 주문 시, 1회 연령 확인(신분증 확인)이 필요합니다.\n재고 확인 부탁드립니다.`;
+  const bn=bonus().filter(b=>b.n>0).map(b=>`\n[${b.cat} ${b.buy}+${b.free} 행사] 증정 ${b.n}개`).join("")+discounts().filter(d=>d.off>0).map(d=>`\n[${d.cat} 할인] -${won(d.off)}`).join("");
+  return `✿ 주문서 ✿\n${ls.join("\n")}${bn}\n\n※ 첫 주문 시, 1회 연령 확인(신분증 확인)이 필요합니다.\n이렇게 주문할게요.`;
 }
 function cartUI(){
   const e=Object.entries(cart);
   if(!e.length){$("cartov").hidden=true;sync();return}
   $("cl").innerHTML=e.map(([k,l])=>{const p=PRODUCTS[l.pi],f=p.flavors[l.fi],sub=[p.single?"":f.n,(nl(l)).replace(" · ",""),spec(p,f),won(p.price)].filter(Boolean).join(" · ");
     return `<div class="ci"><span>${p.name}<br><small>${sub}</small></span><span class="qty"><button data-cm="${k}">−</button><span>${l.q}</span><button data-cp="${k}">+</button></span></div>`}).join("");
-  $("tot").textContent="합계 "+won(Object.values(cart).reduce((a,l)=>a+PRODUCTS[l.pi].price*l.q,0));
+  {const sub=Object.values(cart).reduce((a,l)=>a+PRODUCTS[l.pi].price*l.q,0),off=discounts().reduce((a,d)=>a+d.off,0);
+  $("tot").innerHTML=(off?`<div class="dc">할인 -${won(off)}</div>`:"")+"합계 "+won(sub-off)}
   $("bn").innerHTML=bonus().map(b=>{const r=b.q%b.buy;return (b.n>0?`<div class="bn ok">${b.cat} ${b.buy}+${b.free} 행사 적용! ${b.n}개 증정</div>`:"")+(r?`<div class="bn">${b.cat} ${b.buy-r}개 더 담으면 ${b.free}개 증정 (${b.buy}+${b.free} 행사)</div>`:"")}).join("");
-  $("msg").value=msg();sync();
+  $("bn").innerHTML+=dealBanners();$("msg").value=msg();sync();
 }
 document.addEventListener("click",ev=>{
   const t=ev.target,d=t.dataset||{};
@@ -318,10 +348,10 @@ document.addEventListener("click",ev=>{
   if(d.sn!==undefined){sel[d.sn]=+d.sv;return detail()}
   if(d.fa!==undefined){add(+d.fa,1);detail();return sync()}
   if(d.fm!==undefined){add(+d.fm,-1);detail();return sync()}
-  if(d.cp){cart[d.cp].q=Math.min(9,cart[d.cp].q+1);return cartUI()}
+  if(d.cp){const l=cart[d.cp],f=PRODUCTS[l.pi].flavors[l.fi];if(l.q+1>(f.max??99))toast(LOW);else if(l.q>=9)toast(NINE);else l.q++;return cartUI()}
   if(d.cm){if(--cart[d.cm].q<=0)delete cart[d.cm];return cartUI()}
   if(d.more){lim[d.more]=(lim[d.more]||LIMIT)+LIMIT;return render()}
-  if(d.qa!==undefined){addQ(+d.qa);t.textContent="담음 ✓";setTimeout(()=>{t.textContent="담기"},900);return}
+  if(d.qa!==undefined){if(addQ(+d.qa)===false)return;t.textContent="담음 ✓";setTimeout(()=>{t.textContent="담기"},900);return}
   const c=t.closest("[data-p]");if(c&&!$("pov").contains(t))openP(+c.dataset.p);
 });
 const rs=()=>{for(const k in lim)delete lim[k];render()};
@@ -334,8 +364,10 @@ $("nv").onclick=go(NAVER_URL);
 $("ms").onclick=async()=>{const m=$("msg").value;try{await navigator.clipboard.writeText(m)}catch(e){}location.href="sms:"+PHONE.replace(/\D/g,"")+"?&body="+encodeURIComponent(m)};
 if(!NAVER_URL||NAVER_URL.includes("여기에")){$("nv").remove();document.querySelector(".hint").innerHTML="버튼을 누르면 문구가 자동으로 입력돼요. 보내기만 하세요."}if(!PHONE)$("ms").remove();
 let ok=false;try{ok=sessionStorage.getItem("adult")==="1"}catch(e){}
-if(!ok)$("gate").hidden=false;
-$("yes").onclick=()=>{try{sessionStorage.setItem("adult","1")}catch(e){}$("gate").hidden=true};
+function showEvent(){if(!EVENT.title||!new URLSearchParams(location.search).has("event"))return;$("evt").textContent=EVENT.title;$("evp").textContent=EVENT.text||"";$("evimg").innerHTML=EVENT.img?`<img src="${EVENT.img}" alt="" onerror="this.remove()">`:"";$("evok").textContent=EVENT.btn||"확인";$("evov").hidden=false}
+$("evok").onclick=()=>{$("evov").hidden=true};$("evov").onclick=e=>{if(e.target.id==="evov")$("evov").hidden=true};
+if(!ok)$("gate").hidden=false;else showEvent();
+$("yes").onclick=()=>{try{sessionStorage.setItem("adult","1")}catch(e){}$("gate").hidden=true;showEvent()};
 $("no").onclick=()=>{document.body.innerHTML='<p style="padding:60px 20px;text-align:center">미성년자는 이용할 수 없습니다.</p>'};
 render();
 const hm=location.hash.match(/^#p-([a-z0-9-]+)$/);if(hm){const i=PRODUCTS.findIndex(p=>p.id===hm[1]);if(i>=0)openP(i)}
