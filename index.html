@@ -125,6 +125,14 @@ details p{color:var(--mu);white-space:pre-line;margin:8px 0 0;line-height:1.6}
 .one{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border-radius:18px;padding:12px 14px;margin-bottom:14px}
 .di{width:100%;border-radius:14px;margin-top:10px;display:block}
 .sm{font-size:11px;color:var(--mu);padding:0 2px}
+@media (max-width:640px){
+.rail{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;overflow:visible;scroll-snap-type:none;padding:16px 0 8px;margin:0}
+.rail .card{width:auto;padding:12px;border-radius:22px}
+.rail .nm,.grid .nm{font-size:15px}.rail .st,.grid .st{font-size:12px;margin-top:8px}.rail .pr,.grid .pr{font-size:15px}
+.rail .buy,.grid .buy{flex-wrap:wrap;gap:6px;margin-top:8px}.rail .add,.grid .add{padding:8px 14px;font-size:13px}
+.rail .fl,.grid .fl{font-size:12px}.rail .ct,.grid .ct{margin-top:10px;min-height:14px;font-size:11px}
+.rail .img i,.grid .img i{font-size:40px}.rail .img,.grid .img{border-radius:16px}
+}
 </style>
 </head>
 <body>
