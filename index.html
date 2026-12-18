@@ -57,7 +57,6 @@ section h2 span{color:var(--mu);font-weight:600}
 .card.out .img img,.card.out .img i{opacity:.4;filter:grayscale(1)}
 .tag{position:absolute;top:12px;left:12px;font-size:11px;font-weight:700;letter-spacing:.5px;background:var(--tx);color:var(--bg);padding:4px 9px;border-radius:999px}
 .tag.out{background:var(--no);color:#fff}.tag.new{background:#e5251b;color:#fff;box-shadow:0 2px 8px rgba(229,37,27,.45)}
-.quick a.nw{background:#e5251b;color:#fff;font-weight:800}
 .ct{font-size:12px;font-weight:600;color:var(--lo);margin-top:16px;min-height:16px}
 .nm{font-size:19px;font-weight:700;letter-spacing:-.3px;margin-top:2px}
 .fl{font-size:14px;color:var(--mu);margin-top:2px;flex:1}
@@ -178,6 +177,7 @@ details>.kv+p{margin-top:10px}
   <textarea id="msg" readonly></textarea>
   <p class="hint">버튼을 누르면 문구가 자동으로 입력돼요. 보내기만 하세요.</p>
   <div class="btns"><button class="ms" id="ms">문자로 주문서 전송하기</button></div>
+  <div class="btns"><button class="g" id="cp">주문서 내용 복사하기</button></div>
   <div class="btns"><button class="g" id="cls">계속 둘러보기</button></div>
 </div></div>
 
@@ -275,7 +275,7 @@ function prep(){
   PRODUCTS.forEach(p=>{p.opt=p.opt||"맛";p.usage=p.usage||"";p.usageImg=p.usageImg||[];p.info=p.info||"";p.infoImg=p.infoImg||[];
     if(!p.flavors||!p.flavors.length){p.single=true;p.flavors=[{n:p.name,img:"",s:p.s||"있음",max:p.max}]}});
   cats=[...Object.keys(CAT_DESC),...new Set(PRODUCTS.map(p=>p.cat))].filter((c,i,a)=>a.indexOf(c)===i&&PRODUCTS.some(p=>p.cat===c));
-  $("quick").innerHTML=(PRODUCTS.some(isNew)?'<a href="#c-new" class="nw">NEW</a>':"")+cats.map((c,ci)=>`<a href="#c-${ci}">${c}${EVENTS[c]?' <em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+'</em>':''}${DEALS[c]?' <em class="ev">할인</em>':''}</a>`).join("");
+  $("quick").innerHTML=cats.map((c,ci)=>`<a href="#c-${ci}">${c}${EVENTS[c]?' <em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+'</em>':''}${DEALS[c]?' <em class="ev">할인</em>':''}</a>`).join("");
 }
 const isNew=p=>(p.tag||"").trim().toUpperCase()==="NEW";
 const dot=s=>s==="없음"?["no","재고 없음"]:s==="소량"?["lo","소량 남음"]:["ok","재고 있음"];
@@ -304,9 +304,7 @@ function render(){
     const body=subs.length===1&&subs[0]===""?listHTML(list,"k"+ci):subs.map((s,si)=>(s?`<h3 class="subh">${s}</h3>`:"")+listHTML(list.filter(x=>(x.p.sub||"")===s),"k"+ci+"-"+si)).join("");
     return `<section id="c-${ci}"><h2>${c}. <span>${CAT_DESC[c]||""}</span>${EVENTS[c]?'<em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+' 행사</em>':''}${DEALS[c]?'<em class="ev">'+DEALS[c].label+'</em>':''}</h2>${body}</section>`;
   }).join("");
-  const nl2=PRODUCTS.map((p,i)=>({p,i})).filter(({p})=>isNew(p)&&(!only||p.flavors.some(f=>f.s!=="없음"))&&[p.name,p.brand||"",...p.flavors.map(f=>f.n)].join(" ").toLowerCase().includes(q));
-  const nsec=nl2.length?`<section id="c-new"><h2>NEW. <span>새로 들어온 제품</span></h2>${listHTML(nl2,"knew")}</section>`:"";
-  $("secs").innerHTML=(html?nsec+html:"")||`<div class="empty">검색 결과가 없어요.</div>`;sync();
+  $("secs").innerHTML=html||`<div class="empty">검색 결과가 없어요.</div>`;sync();
 }
 const qtyH=(fi,q)=>`<div class="qty"><button data-fm="${fi}">−</button><span>${q}</span><button data-fa="${fi}">+</button></div>`;
 const blk=(t,txt,imgs)=>txt||imgs.length?`<details><summary>${t}</summary>${txt?`<p>${txt}</p>`:""}${imgs.map(s=>`<img class="di" src="${s}" loading="lazy" referrerpolicy="no-referrer" alt="${t}" onerror="this.remove()">`).join("")}</details>`:"";
@@ -383,6 +381,9 @@ const openCart=()=>{if(tot()){$("cartov").hidden=false;cartUI()}};
 $("fab").onclick=openCart;$("bag").onclick=openCart;
 $("cls").onclick=()=>$("cartov").hidden=true;
 $("ms").onclick=async()=>{const m=$("msg").value;try{await navigator.clipboard.writeText(m)}catch(e){}location.href="sms:"+PHONE.replace(/\D/g,"")+"?&body="+encodeURIComponent(m)};
+$("cp").onclick=async()=>{const m=$("msg").value;let ok=true;try{await navigator.clipboard.writeText(m)}catch(e){ok=false}
+  if(!ok){const t=$("msg");t.focus();t.select();try{ok=document.execCommand("copy")}catch(e){}}
+  const b=$("cp");b.textContent=ok?"복사됐어요 ✓":"문구를 길게 눌러 복사해 주세요";setTimeout(()=>b.textContent="주문서 내용 복사하기",2000)};
 if(!PHONE)$("ms").remove();
 let ok=false;try{ok=sessionStorage.getItem("adult")==="1"}catch(e){}
 function showEvent(){if(!EVENT.title||!new URLSearchParams(location.search).has("event"))return;$("evt").textContent=EVENT.title;$("evp").textContent=EVENT.text||"";$("evimg").innerHTML=EVENT.img?`<img src="${EVENT.img}" alt="" onerror="this.remove()">`:"";$("evok").textContent=EVENT.btn||"확인";$("evov").hidden=false}
