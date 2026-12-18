@@ -56,7 +56,8 @@ section h2 span{color:var(--mu);font-weight:600}
 .img i{font-style:normal;font-size:64px;font-weight:700;color:var(--ln)}
 .card.out .img img,.card.out .img i{opacity:.4;filter:grayscale(1)}
 .tag{position:absolute;top:12px;left:12px;font-size:11px;font-weight:700;letter-spacing:.5px;background:var(--tx);color:var(--bg);padding:4px 9px;border-radius:999px}
-.tag.out{background:var(--no);color:#fff}
+.tag.out{background:var(--no);color:#fff}.tag.new{background:#e5251b;color:#fff;box-shadow:0 2px 8px rgba(229,37,27,.45)}
+.quick a.nw{background:#e5251b;color:#fff;font-weight:800}
 .ct{font-size:12px;font-weight:600;color:var(--lo);margin-top:16px;min-height:16px}
 .nm{font-size:19px;font-weight:700;letter-spacing:-.3px;margin-top:2px}
 .fl{font-size:14px;color:var(--mu);margin-top:2px;flex:1}
@@ -175,8 +176,8 @@ details>.kv+p{margin-top:10px}
   <p style="margin:0 0 6px;font-size:14px;line-height:1.5">원하는 제품과 수량을 담고 주문서를 보내주세요.<br>확인 후 빠르게 답변드릴게요.</p>
   <div id="cl"></div><div id="bn"></div><div class="tot" id="tot"></div>
   <textarea id="msg" readonly></textarea>
-  <p class="hint">톡톡은 문구가 자동 복사돼요. 붙여넣기만 하세요.<br>문자는 문구가 자동으로 입력돼요.</p>
-  <div class="btns"><button class="nv" id="nv">네이버 톡톡으로 문의</button><button class="ms" id="ms">문자로 문의</button></div>
+  <p class="hint">버튼을 누르면 문구가 자동으로 입력돼요. 보내기만 하세요.</p>
+  <div class="btns"><button class="ms" id="ms">문자로 주문서 전송하기</button></div>
   <div class="btns"><button class="g" id="cls">계속 둘러보기</button></div>
 </div></div>
 
@@ -198,7 +199,6 @@ const SHOP_NAME = "VAPE DITTO";
 // 상품 목록을 읽어올 구글 시트 주소 (웹에 게시 → CSV 링크). 비워두면 아래의 샘플 제품이 보여요.
 const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQC7upltBm7jQX0n2m80PMyXr7FQPrHZgSwrtwt_s20cVqSENPd9-WNJk-ihIz316DjBZxIod0ZYr4i/pub?gid=1831734497&single=true&output=csv";
 const PHONE = "010-6463-1103";                                      // 문자 문의를 받을 매장 번호
-const NAVER_URL = "https://talk.naver.com/profile/c/vapeditto";   // 네이버 톡톡 링크
 const UPDATED = "2026-12-18";
 // 행사: 카테고리별 N개 구매 시 M개 증정 (행사 없는 카테고리는 지우면 돼요)
 const EVENTS = {"일회용":{buy:10, free:1}};
@@ -275,8 +275,9 @@ function prep(){
   PRODUCTS.forEach(p=>{p.opt=p.opt||"맛";p.usage=p.usage||"";p.usageImg=p.usageImg||[];p.info=p.info||"";p.infoImg=p.infoImg||[];
     if(!p.flavors||!p.flavors.length){p.single=true;p.flavors=[{n:p.name,img:"",s:p.s||"있음",max:p.max}]}});
   cats=[...Object.keys(CAT_DESC),...new Set(PRODUCTS.map(p=>p.cat))].filter((c,i,a)=>a.indexOf(c)===i&&PRODUCTS.some(p=>p.cat===c));
-  $("quick").innerHTML=cats.map((c,ci)=>`<a href="#c-${ci}">${c}${EVENTS[c]?' <em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+'</em>':''}${DEALS[c]?' <em class="ev">할인</em>':''}</a>`).join("");
+  $("quick").innerHTML=(PRODUCTS.some(isNew)?'<a href="#c-new" class="nw">NEW</a>':"")+cats.map((c,ci)=>`<a href="#c-${ci}">${c}${EVENTS[c]?' <em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+'</em>':''}${DEALS[c]?' <em class="ev">할인</em>':''}</a>`).join("");
 }
+const isNew=p=>(p.tag||"").trim().toUpperCase()==="NEW";
 const dot=s=>s==="없음"?["no","재고 없음"]:s==="소량"?["lo","소량 남음"]:["ok","재고 있음"];
 const ph=(src,n,x="")=>`<div class="img"><i>${n.trim().charAt(0)}</i>${src?`<img src="${src}" alt="${n}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}${x}</div>`;
 const tot=()=>Object.values(cart).reduce((a,l)=>a+l.q,0);
@@ -285,7 +286,7 @@ const nl=l=>l.nic!=null?" · 니코틴 "+l.nic+"%":"";
 const nicOf=()=>null;
 function sync(){const n=tot();$("fab").hidden=!n||cur!==null;$("fab").textContent="담은 상품 "+n+"개 · 주문서 보내기";$("cnt").textContent=n;$("cnt").classList.toggle("on",n>0)}
 function cardHTML(p,i){
-  const a=p.flavors.filter(f=>f.s!=="없음").length,out=!a,tg=out?'<span class="tag out">품절</span>':p.tag?`<span class="tag">${p.tag}</span>`:"";
+  const a=p.flavors.filter(f=>f.s!=="없음").length,out=!a,tg=out?'<span class="tag out">품절</span>':p.tag?`<span class="tag${isNew(p)?" new":""}">${p.tag}</span>`:"";
   if(p.single){const [c,t]=dot(p.flavors[0].s);
     return `<div class="card ${out?"out":""}" data-p="${i}">${ph(p.img,p.name,tg)}<div class="ct">${p.brand||""}</div><div class="nm">${p.name}</div><div class="fl">${spec(p)}</div>
     <div class="st ${c}">${t}</div><div class="buy"><span class="pr">${won(p.price)}</span>${out?`<button class="add" data-p="${i}">자세히</button>`:`<button class="add" data-qa="${i}">담기</button>`}</div></div>`}
@@ -303,10 +304,15 @@ function render(){
     const body=subs.length===1&&subs[0]===""?listHTML(list,"k"+ci):subs.map((s,si)=>(s?`<h3 class="subh">${s}</h3>`:"")+listHTML(list.filter(x=>(x.p.sub||"")===s),"k"+ci+"-"+si)).join("");
     return `<section id="c-${ci}"><h2>${c}. <span>${CAT_DESC[c]||""}</span>${EVENTS[c]?'<em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+' 행사</em>':''}${DEALS[c]?'<em class="ev">'+DEALS[c].label+'</em>':''}</h2>${body}</section>`;
   }).join("");
-  $("secs").innerHTML=html||`<div class="empty">검색 결과가 없어요.</div>`;sync();
+  const nl2=PRODUCTS.map((p,i)=>({p,i})).filter(({p})=>isNew(p)&&(!only||p.flavors.some(f=>f.s!=="없음"))&&[p.name,p.brand||"",...p.flavors.map(f=>f.n)].join(" ").toLowerCase().includes(q));
+  const nsec=nl2.length?`<section id="c-new"><h2>NEW. <span>새로 들어온 제품</span></h2>${listHTML(nl2,"knew")}</section>`:"";
+  $("secs").innerHTML=(html?nsec+html:"")||`<div class="empty">검색 결과가 없어요.</div>`;sync();
 }
 const qtyH=(fi,q)=>`<div class="qty"><button data-fm="${fi}">−</button><span>${q}</span><button data-fa="${fi}">+</button></div>`;
 const blk=(t,txt,imgs)=>txt||imgs.length?`<details><summary>${t}</summary>${txt?`<p>${txt}</p>`:""}${imgs.map(s=>`<img class="di" src="${s}" loading="lazy" referrerpolicy="no-referrer" alt="${t}" onerror="this.remove()">`).join("")}</details>`:"";
+// +/- 를 눌러 화면을 다시 그릴 때, 이미 불러온 사진은 그대로 두어서 깜빡이지 않게 해요.
+function keepDetail(){const old=new Map();$("pbody").querySelectorAll("img").forEach(i=>{const s=i.getAttribute("src");if(!old.has(s))old.set(s,[]);old.get(s).push(i)});
+  detail();$("pbody").querySelectorAll("img").forEach(i=>{const a=old.get(i.getAttribute("src"));if(a&&a.length)i.replaceWith(a.shift())})}
 function infoBlk(p){
   const ml=[...new Set([p.ml,...p.flavors.map(f=>f.ml)].filter(v=>v!=null))].join(" / "),must=p.cat==="일회용";
   const rows=[["제품 형태",p.form],["용량",ml?ml+"ml":""],["출력모드",p.mode]].filter(r=>r[1]||must);
@@ -363,8 +369,8 @@ document.addEventListener("click",ev=>{
   if(t.id==="px"||t.id==="pov")return closeP();
   if(t.id==="pdone"){const n=tot();closeP();if(n){$("cartov").hidden=false;cartUI()}return}
   if(d.sn!==undefined){sel[d.sn]=+d.sv;return detail()}
-  if(d.fa!==undefined){add(+d.fa,1);detail();return sync()}
-  if(d.fm!==undefined){add(+d.fm,-1);detail();return sync()}
+  if(d.fa!==undefined){add(+d.fa,1);keepDetail();return sync()}
+  if(d.fm!==undefined){add(+d.fm,-1);keepDetail();return sync()}
   if(d.cp){const l=cart[d.cp],f=PRODUCTS[l.pi].flavors[l.fi];if(l.q+1>(f.max??99))toast(LOW);else if(l.q>=9)toast(NINE);else l.q++;return cartUI()}
   if(d.cm){if(--cart[d.cm].q<=0)delete cart[d.cm];return cartUI()}
   if(d.more){lim[d.more]=(lim[d.more]||LIMIT)+LIMIT;return render()}
@@ -376,10 +382,8 @@ $("q").oninput=rs;$("onlyin").onchange=rs;
 const openCart=()=>{if(tot()){$("cartov").hidden=false;cartUI()}};
 $("fab").onclick=openCart;$("bag").onclick=openCart;
 $("cls").onclick=()=>$("cartov").hidden=true;
-const go=url=>async()=>{try{await navigator.clipboard.writeText($("msg").value)}catch(e){}window.open(url,"_blank","noopener")};
-$("nv").onclick=go(NAVER_URL);
 $("ms").onclick=async()=>{const m=$("msg").value;try{await navigator.clipboard.writeText(m)}catch(e){}location.href="sms:"+PHONE.replace(/\D/g,"")+"?&body="+encodeURIComponent(m)};
-if(!NAVER_URL||NAVER_URL.includes("여기에")){$("nv").remove();document.querySelector(".hint").innerHTML="버튼을 누르면 문구가 자동으로 입력돼요. 보내기만 하세요."}if(!PHONE)$("ms").remove();
+if(!PHONE)$("ms").remove();
 let ok=false;try{ok=sessionStorage.getItem("adult")==="1"}catch(e){}
 function showEvent(){if(!EVENT.title||!new URLSearchParams(location.search).has("event"))return;$("evt").textContent=EVENT.title;$("evp").textContent=EVENT.text||"";$("evimg").innerHTML=EVENT.img?`<img src="${EVENT.img}" alt="" onerror="this.remove()">`:"";$("evok").textContent=EVENT.btn||"확인";$("evov").hidden=false}
 $("evok").onclick=()=>{$("evov").hidden=true};$("evov").onclick=e=>{if(e.target.id==="evov")$("evov").hidden=true};
@@ -398,7 +402,7 @@ function parseCSV(s){const rows=[];let r=[],c="",q=false;s=s.replace(/^\uFEFF/,"
 function fromRows(rows){
   if(!rows.length)return[];
   const h=rows[0].map(x=>x.trim()),get=(r,n)=>{const i=h.indexOf(n);return i>=0?(r[i]||"").trim():""};
-  const drive=s=>{const m=s.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=|thumbnail\?id=)([\w-]{10,})/);return m?"https://drive.google.com/thumbnail?id="+m[1]+"&sz=w1000":null};
+  const drive=s=>{const m=s.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=|thumbnail\?id=)([\w-]{10,})/);return m?"https://drive.google.com/thumbnail?id="+m[1]+"&sz=w640":null};
   const img=s=>!s?"":drive(s)||(/^(https?:|\/|img\/|data:)/.test(s)?s:"img/"+s);
   const imgs=s=>s.split(/[,\n]/).map(x=>x.trim()).filter(Boolean).map(img);
   const num=s=>{const n=parseFloat((s||"").replace(/[^\d.]/g,""));return isNaN(n)?undefined:n};
