@@ -141,6 +141,14 @@ details p{color:var(--mu);white-space:pre-line;margin:8px 0 0;line-height:1.6}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;z-index:40;width:max-content;max-width:min(360px,90vw);text-align:center;line-height:1.5;white-space:pre-line;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .toast[hidden]{display:none}
 .dc{font-size:14px;color:var(--mu);font-weight:600;margin-bottom:2px}
+.img img{position:absolute;inset:0;background:var(--ph)}
+.fd{font-size:12px;color:var(--mu);line-height:1.45;padding:0 2px}
+.ft .add,.ft .qty{margin-top:auto}
+.kv{margin:8px 0 0;display:grid;gap:6px}
+.kv div{display:flex;gap:12px;font-size:14px}
+.kv dt{width:74px;flex:none;color:var(--mu)}
+.kv dd{margin:0;font-weight:600}
+details>.kv+p{margin-top:10px}
 </style>
 </head>
 <body>
@@ -216,11 +224,11 @@ const SUBS={"엔드퍼프":["액상 단품","스타터킷","소모품"]};
 // max: 실제 남은 개수(손님에게는 안 보여요). 손님이 이보다 많이 담으려 하면 그때만 안내가 떠요. 안 적으면 제한 없음(최대 9개)
 const PRODUCTS=[
  // ── 일회용 ── (농도별로 제품을 따로 올려요)
- {id:"a1",cat:"일회용",name:"샘플 일회용 A 1%",price:12000,img:"",tag:"NEW",opt:"맛",
+ {id:"a1",cat:"일회용",name:"샘플 일회용 A 1%",price:12000,img:"",tag:"NEW",opt:"맛",ml:30,form:"풀 디스플레이 일회용 기기",mode:"일반 모드 / 부스트 모드",
   desc:"여기에 제품 한 줄 설명을 적어주세요.",
   usage:"1. 포장을 뜯고 마우스피스를 확인해요.\n2. 흡입하면 자동으로 작동해요.\n3. 사용 후 서늘한 곳에 보관해요.",usageImg:[],
   info:"용량, 퍼프 수, 구성품 등을 적어주세요.",infoImg:[],
-  flavors:[{n:"딸기 우유",img:"",s:"있음"},{n:"청포도 아이스",img:"",s:"소량",max:2},{n:"복숭아 요거트",img:"",s:"없음"},{n:"망고 소다",img:"",s:"있음"}]},
+  flavors:[{n:"딸기 우유",img:"",s:"있음",d:"달콤한 딸기와 부드러운 우유의 조화"},{n:"청포도 아이스",img:"",s:"소량",max:2,d:"짜릿하게 톡 쏘는 탄산과 시원한 청량감"},{n:"복숭아 요거트",img:"",s:"없음"},{n:"망고 소다",img:"",s:"있음"}]},
  {id:"a2",cat:"일회용",name:"샘플 일회용 A 2%",price:12000,img:"",tag:"",opt:"맛",
   flavors:[{n:"딸기 우유",img:"",s:"있음"},{n:"청포도 아이스",img:"",s:"있음"},{n:"레몬 민트",img:"",s:"소량"}]},
  {id:"b5",cat:"일회용",name:"샘플 일회용 B 5%",price:15000,img:"",tag:"",opt:"맛",
@@ -299,6 +307,11 @@ function render(){
 }
 const qtyH=(fi,q)=>`<div class="qty"><button data-fm="${fi}">−</button><span>${q}</span><button data-fa="${fi}">+</button></div>`;
 const blk=(t,txt,imgs)=>txt||imgs.length?`<details><summary>${t}</summary>${txt?`<p>${txt}</p>`:""}${imgs.map(s=>`<img class="di" src="${s}" loading="lazy" referrerpolicy="no-referrer" alt="${t}" onerror="this.remove()">`).join("")}</details>`:"";
+function infoBlk(p){
+  const ml=[...new Set([p.ml,...p.flavors.map(f=>f.ml)].filter(v=>v!=null))].join(" / "),must=p.cat==="일회용";
+  const rows=[["제품 형태",p.form],["용량",ml?ml+"ml":""],["출력모드",p.mode]].filter(r=>r[1]||must);
+  if(!rows.length&&!p.info&&!p.infoImg.length)return"";
+  return `<details${must?" open":""}><summary>제품 정보</summary>${rows.length?`<dl class="kv">${rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]||"-"}</dd></div>`).join("")}</dl>`:""}${p.info?`<p>${p.info}</p>`:""}${p.infoImg.map(s=>`<img class="di" src="${s}" loading="lazy" referrerpolicy="no-referrer" alt="제품 정보" onerror="this.remove()">`).join("")}</details>`}
 function detail(){
   const p=PRODUCTS[cur],kf=(fi,n)=>cur+"|"+fi+"|"+(n??""),sp=[p.brand,spec(p)].filter(Boolean).join(" · ");
   let mid;
@@ -306,11 +319,11 @@ function detail(){
     mid=`<div class="one"><div class="st ${c}" style="margin:0">${t}</div>${out?`<button class="add" disabled>품절</button>`:q?qtyH(0,q):`<button class="add" data-fa="0">담기</button>`}</div>`}
   else mid=`<div class="lab">${p.opt} 선택 · 여러 개 담을 수 있어요</div><div class="fg">`+p.flavors.map((f,fi)=>{
     const [c,t]=dot(f.s),out=f.s==="없음",n=nicOf(f,fi),q=(cart[kf(fi,n)]||{}).q||0,all=Object.values(cart).filter(l=>l.pi===cur&&l.fi===fi).reduce((a,l)=>a+l.q,0);
-    return `<div class="ft ${out?"out":""}">${ph(f.img,f.n)}<b>${f.n}</b>${f.ohm!=null||f.ml!=null?`<div class="sp">${spec(p,f)}</div>`:""}<div class="st ${c}">${t}</div>
+    return `<div class="ft ${out?"out":""}">${ph(f.img,f.n)}<b>${f.n}</b>${f.d?`<div class="fd">${f.d}</div>`:""}${f.ohm!=null||f.ml!=null?`<div class="sp">${spec(p,f)}</div>`:""}<div class="st ${c}">${t}</div>
     ${out?`<button class="add" disabled>품절</button>`:q?qtyH(fi,q):`<button class="add" data-fa="${fi}">담기</button>`}${all>q?`<div class="sm">전체 ${all}개 담음</div>`:""}</div>`}).join("")+`</div>`;
   $("pbody").innerHTML=`<button class="px" id="px">✕</button>
   <div class="phead">${ph(p.img,p.name)}<div><div class="nm">${p.name}</div><div class="pr">${won(p.price)}</div>${sp?`<div class="sp">${sp}</div>`:""}<div class="fl" style="flex:none">${p.desc||""}</div></div></div>
-  ${mid}${blk("사용방법",p.usage,p.usageImg)}${blk("제품 정보",p.info,p.infoImg)}${blk("주의사항",WARN,[])}
+  ${mid}${blk("사용방법",p.usage,p.usageImg)}${infoBlk(p)}${blk("주의사항",WARN,[])}
   <div class="btns"><button class="pri" id="pdone">${tot()?"주문서 확인 · "+tot()+"개":"닫기"}</button></div>`;
 }
 const LOW="현재 재고 수량보다 주문 수량이 많아요.\n수량을 줄이거나 문의해 주세요.",NINE="한 제품당 최대 9개까지 담을 수 있어요.\n더 필요하시면 문의해 주세요.";
@@ -401,6 +414,8 @@ function fromRows(rows){
     if(!p.price)p.price=num(get(r,"가격"))||0;
     if(!p.img)p.img=img(get(r,"제품사진"));
     if(!p.tag)p.tag=get(r,"태그");
+    if(!p.form)p.form=get(r,"제품형태");
+    if(!p.mode)p.mode=get(r,"출력모드");
     if(!p.opt)p.opt=get(r,"항목이름");
     if(!p.desc)p.desc=get(r,"설명");
     if(!p.usage)p.usage=get(r,"사용방법");
@@ -408,7 +423,7 @@ function fromRows(rows){
     if(!p.info)p.info=get(r,"제품정보");
     if(!p.infoImg.length)p.infoImg=imgs(get(r,"제품정보사진"));
     if(!p.id)p.id=get(r,"링크이름").toLowerCase().replace(/[^a-z0-9-]/g,"");
-    p.flavors.push({n:get(r,"선택항목"),img:img(get(r,"선택항목사진")),s:stock(get(r,"재고")),max:num(get(r,"최대수량")),ml:num(get(r,"용량ml")),ohm:num(get(r,"저항(옴)"))});
+    p.flavors.push({n:get(r,"선택항목"),img:img(get(r,"선택항목사진")),s:stock(get(r,"재고")),max:num(get(r,"최대수량")),ml:num(get(r,"용량ml")),ohm:num(get(r,"저항(옴)")),d:get(r,"선택항목설명")});
   });
   out.forEach((p,i)=>{
     if(!p.id||out.some((o,j)=>j<i&&o.id===p.id))p.id="p"+(i+1);
