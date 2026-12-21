@@ -142,6 +142,7 @@ details p{color:var(--mu);white-space:pre-line;margin:8px 0 0;line-height:1.6}
 .toast[hidden]{display:none}
 .dc{font-size:14px;color:var(--mu);font-weight:600;margin-bottom:2px}
 .img img{position:absolute;inset:0;background:var(--ph)}
+.tp{font-size:14px;font-weight:700;color:var(--wood);padding:0 2px}
 .fd{font-size:12px;color:var(--mu);line-height:1.45;padding:0 2px}
 .ft .add,.ft .qty{margin-top:auto}
 .kv{margin:8px 0 0;display:grid;gap:6px}
@@ -234,7 +235,7 @@ const PRODUCTS=[
   flavors:[{n:"수박",img:"",s:"있음"},{n:"블루베리",img:"",s:"있음"},{n:"멜론",img:"",s:"없음"}]},
  // ── 기기 ──
  {id:"d",cat:"기기",name:"샘플 기기 키트",price:35000,img:"",tag:"",opt:"색상",
-  flavors:[{n:"블랙",img:"",s:"있음"},{n:"실버",img:"",s:"없음"}]},
+  flavors:[{n:"블랙",img:"",s:"있음"},{n:"실버",img:"",s:"없음"},{n:"골드(한정)",img:"",s:"있음",price:39000}]},
  // ── 팟/코일 ──
  {id:"e",cat:"팟/코일",name:"샘플 코일",price:9000,img:"",tag:"",opt:"구성",ml:2,ohm:0.8,
   flavors:[{n:"3개입",img:"",s:"있음"},{n:"5개입",img:"",s:"소량"},{n:"3개입 (저저항)",img:"",s:"있음",ohm:0.6}]},
@@ -276,6 +277,9 @@ function prep(){
   cats=[...Object.keys(CAT_DESC),...new Set(PRODUCTS.map(p=>p.cat))].filter((c,i,a)=>a.indexOf(c)===i&&PRODUCTS.some(p=>p.cat===c));
   $("quick").innerHTML=cats.map((c,ci)=>`<a href="#c-${ci}">${c}${EVENTS[c]?' <em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+'</em>':''}${DEALS[c]?' <em class="ev">할인</em>':''}</a>`).join("");
 }
+const fp=(p,f)=>f&&f.price!=null?f.price:p.price;
+const prs=p=>p.flavors.map(f=>fp(p,f)),pmin=p=>Math.min(...prs(p)),pmax=p=>Math.max(...prs(p));
+const prTxt=p=>pmin(p)===pmax(p)?won(p.price):won(pmin(p))+"~";
 const isNew=p=>(p.tag||"").trim().toUpperCase()==="NEW";
 const dot=s=>s==="없음"?["no","재고 없음"]:s==="소량"?["lo","소량 남음"]:["ok","재고 있음"];
 const ph=(src,n,x="")=>`<div class="img"><i>${n.trim().charAt(0)}</i>${src?`<img src="${src}" alt="${n}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}${x}</div>`;
@@ -288,9 +292,9 @@ function cardHTML(p,i){
   const a=p.flavors.filter(f=>f.s!=="없음").length,out=!a,tg=out?'<span class="tag out">품절</span>':p.tag?`<span class="tag${isNew(p)?" new":""}">${p.tag}</span>`:"";
   if(p.single){const [c,t]=dot(p.flavors[0].s);
     return `<div class="card ${out?"out":""}" data-p="${i}">${ph(p.img,p.name,tg)}<div class="ct">${p.brand||""}</div><div class="nm">${p.name}</div><div class="fl">${spec(p)}</div>
-    <div class="st ${c}">${t}</div><div class="buy"><span class="pr">${won(p.price)}</span>${out?`<button class="add" data-p="${i}">자세히</button>`:`<button class="add" data-qa="${i}">담기</button>`}</div></div>`}
+    <div class="st ${c}">${t}</div><div class="buy"><span class="pr">${prTxt(p)}</span>${out?`<button class="add" data-p="${i}">자세히</button>`:`<button class="add" data-qa="${i}">담기</button>`}</div></div>`}
   return `<div class="card ${out?"out":""}" data-p="${i}">${ph(p.img,p.name,tg)}<div class="ct">${p.brand||""}</div><div class="nm">${p.name}</div><div class="fl">${p.opt} ${p.flavors.length}종${spec(p)?" · "+spec(p):""}</div>
-  <div class="st ${out?"no":"ok"}">${out?"재고 없음":p.opt+" "+a+"종 재고 있음"}</div><div class="buy"><span class="pr">${won(p.price)}</span><button class="add" data-p="${i}">${out?"자세히":p.opt+" 고르기"}</button></div></div>`}
+  <div class="st ${out?"no":"ok"}">${out?"재고 없음":p.opt+" "+a+"종 재고 있음"}</div><div class="buy"><span class="pr">${prTxt(p)}</span><button class="add" data-p="${i}">${out?"자세히":p.opt+" 고르기"}</button></div></div>`}
 function listHTML(list,key){
   const big=list.length>BIG,n=lim[key]||LIMIT,shown=big?list.slice(0,n):list,cards=shown.map(({p,i})=>cardHTML(p,i)).join("");
   return (big?`<div class="grid">${cards}</div>`:`<div class="rail">${cards}</div>`)+(big&&list.length>n?`<button class="more" data-more="${key}">더 보기 (${list.length-n}개 남음)</button>`:"")}
@@ -322,10 +326,10 @@ function detail(){
     mid=`<div class="one"><div class="st ${c}" style="margin:0">${t}</div>${out?`<button class="add" disabled>품절</button>`:q?qtyH(0,q):`<button class="add" data-fa="0">담기</button>`}</div>`}
   else mid=`<div class="lab">${p.opt} 선택 · 여러 개 담을 수 있어요</div><div class="fg">`+p.flavors.map((f,fi)=>{
     const [c,t]=dot(f.s),out=f.s==="없음",n=nicOf(f,fi),q=(cart[kf(fi,n)]||{}).q||0,all=Object.values(cart).filter(l=>l.pi===cur&&l.fi===fi).reduce((a,l)=>a+l.q,0);
-    return `<div class="ft ${out?"out":""}">${ph(f.img,f.n)}<b>${f.n}</b>${f.d?`<div class="fd">${f.d}</div>`:""}${f.ohm!=null||f.ml!=null?`<div class="sp">${spec(p,f)}</div>`:""}<div class="st ${c}">${t}</div>
+    return `<div class="ft ${out?"out":""}">${ph(f.img,f.n)}<b>${f.n}</b>${f.d?`<div class="fd">${f.d}</div>`:""}${pmin(p)!==pmax(p)?`<div class="tp">${won(fp(p,f))}</div>`:""}${f.ohm!=null||f.ml!=null?`<div class="sp">${spec(p,f)}</div>`:""}<div class="st ${c}">${t}</div>
     ${out?`<button class="add" disabled>품절</button>`:q?qtyH(fi,q):`<button class="add" data-fa="${fi}">담기</button>`}${all>q?`<div class="sm">전체 ${all}개 담음</div>`:""}</div>`}).join("")+`</div>`;
   $("pbody").innerHTML=`<button class="px" id="px">✕</button>
-  <div class="phead">${ph(p.img,p.name)}<div><div class="nm">${p.name}</div><div class="pr">${won(p.price)}</div>${sp?`<div class="sp">${sp}</div>`:""}<div class="fl" style="flex:none">${p.desc||""}</div></div></div>
+  <div class="phead">${ph(p.img,p.name)}<div><div class="nm">${p.name}</div><div class="pr">${pmin(p)===pmax(p)?won(p.price):won(pmin(p))+" ~ "+won(pmax(p))}</div>${sp?`<div class="sp">${sp}</div>`:""}<div class="fl" style="flex:none">${p.desc||""}</div></div></div>
   ${mid}${infoBlk(p)}${blk("사용방법",p.usage,p.usageImg)}${blk("주의사항",WARN,[])}
   <div class="btns"><button class="pri" id="pdone">${tot()?"주문서 확인 · "+tot()+"개":"닫기"}</button></div>`;
 }
@@ -354,9 +358,9 @@ function msg(){
 function cartUI(){
   const e=Object.entries(cart);
   if(!e.length){$("cartov").hidden=true;sync();return}
-  $("cl").innerHTML=e.map(([k,l])=>{const p=PRODUCTS[l.pi],f=p.flavors[l.fi],sub=[p.single?"":f.n,(nl(l)).replace(" · ",""),spec(p,f),won(p.price)].filter(Boolean).join(" · ");
+  $("cl").innerHTML=e.map(([k,l])=>{const p=PRODUCTS[l.pi],f=p.flavors[l.fi],sub=[p.single?"":f.n,(nl(l)).replace(" · ",""),spec(p,f),won(fp(p,f))].filter(Boolean).join(" · ");
     return `<div class="ci"><span>${p.name}<br><small>${sub}</small></span><span class="qty"><button data-cm="${k}">−</button><span>${l.q}</span><button data-cp="${k}">+</button></span></div>`}).join("");
-  {const sub=Object.values(cart).reduce((a,l)=>a+PRODUCTS[l.pi].price*l.q,0),off=discounts().reduce((a,d)=>a+d.off,0);
+  {const sub=Object.values(cart).reduce((a,l)=>a+fp(PRODUCTS[l.pi],PRODUCTS[l.pi].flavors[l.fi])*l.q,0),off=discounts().reduce((a,d)=>a+d.off,0);
   $("tot").innerHTML=(off?`<div class="dc">할인 -${won(off)}</div>`:"")+"합계 "+won(sub-off)}
   $("bn").innerHTML=bonus().map(b=>{const r=b.q%b.buy;return (b.n>0?`<div class="bn ok">${b.cat} ${b.buy}+${b.free} 행사 적용! ${b.n}개 증정</div>`:"")+(r?`<div class="bn">${b.cat} ${b.buy-r}개 더 담으면 ${b.free}개 증정 (${b.buy}+${b.free} 행사)</div>`:"")}).join("");
   $("bn").innerHTML+=dealBanners();$("msg").value=msg();sync();
@@ -427,13 +431,13 @@ function fromRows(rows){
     if(!p.info)p.info=get(r,"제품정보");
     if(!p.infoImg.length)p.infoImg=imgs(get(r,"제품정보사진"));
     if(!p.id)p.id=get(r,"링크이름").toLowerCase().replace(/[^a-z0-9-]/g,"");
-    p.flavors.push({n:get(r,"선택항목"),img:img(get(r,"선택항목사진")),s:stock(get(r,"재고")),max:num(get(r,"최대수량")),ml:num(get(r,"용량ml")),ohm:num(get(r,"저항(옴)")),d:get(r,"선택항목설명")});
+    p.flavors.push({n:get(r,"선택항목"),img:img(get(r,"선택항목사진")),s:stock(get(r,"재고")),max:num(get(r,"최대수량")),ml:num(get(r,"용량ml")),ohm:num(get(r,"저항(옴)")),d:get(r,"선택항목설명"),price:num(get(r,"가격"))});
   });
   out.forEach((p,i)=>{
     if(!p.id||out.some((o,j)=>j<i&&o.id===p.id))p.id="p"+(i+1);
     const fl=p.flavors,same=k=>fl.every(f=>f[k]===fl[0][k])?fl[0][k]:undefined;
-    if(fl.length===1&&!fl[0].n){const f=fl[0];p.s=f.s;p.max=f.max;p.ml=f.ml;p.ohm=f.ohm;delete p.flavors;return}
-    fl.forEach((f,k)=>{if(!f.n)f.n="기본 "+(k+1)});
+    if(fl.length===1&&!fl[0].n){const f=fl[0];delete f.price;p.s=f.s;p.max=f.max;p.ml=f.ml;p.ohm=f.ohm;delete p.flavors;return}
+    fl.forEach((f,k)=>{if(!f.n)f.n="기본 "+(k+1);if(f.price===p.price)delete f.price});
     p.ml=same("ml");p.ohm=same("ohm");
     fl.forEach(f=>{if(f.ml===p.ml)delete f.ml;if(f.ohm===p.ohm)delete f.ohm});
   });
