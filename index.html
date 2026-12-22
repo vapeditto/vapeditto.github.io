@@ -60,6 +60,8 @@ section h2 span{color:var(--mu);font-weight:600}
 .ct{font-size:12px;font-weight:600;color:var(--lo);margin-top:16px;min-height:16px}
 .nm{font-size:19px;font-weight:700;letter-spacing:-.3px;margin-top:2px}
 .fl{font-size:14px;color:var(--mu);margin-top:2px;flex:1}
+.dsc{font-size:13px;line-height:1.4;color:var(--mu);margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rail .dsc,.grid .dsc{font-size:12px;margin-top:4px}
 .st{font-size:13px;font-weight:600;margin-top:12px;display:flex;align-items:center;gap:6px}
 .st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 .st.ok{color:var(--ok)}.st.lo{color:var(--lo)}.st.no{color:var(--no)}
@@ -291,9 +293,9 @@ function sync(){const n=tot();$("fab").hidden=!n||cur!==null;$("fab").textConten
 function cardHTML(p,i){
   const a=p.flavors.filter(f=>f.s!=="없음").length,out=!a,tg=out?'<span class="tag out">품절</span>':p.tag?`<span class="tag${isNew(p)?" new":""}">${p.tag}</span>`:"";
   if(p.single){const [c,t]=dot(p.flavors[0].s);
-    return `<div class="card ${out?"out":""}" data-p="${i}">${ph(p.img,p.name,tg)}<div class="ct">${p.brand||""}</div><div class="nm">${p.name}</div><div class="fl">${spec(p)}</div>
+    return `<div class="card ${out?"out":""}" data-p="${i}">${ph(p.img,p.name,tg)}<div class="ct">${p.brand||""}</div><div class="nm">${p.name}</div>${p.desc?`<div class="dsc">${p.desc}</div>`:""}<div class="fl">${spec(p)}</div>
     <div class="st ${c}">${t}</div><div class="buy"><span class="pr">${prTxt(p)}</span>${out?`<button class="add" data-p="${i}">자세히</button>`:`<button class="add" data-qa="${i}">담기</button>`}</div></div>`}
-  return `<div class="card ${out?"out":""}" data-p="${i}">${ph(p.img,p.name,tg)}<div class="ct">${p.brand||""}</div><div class="nm">${p.name}</div><div class="fl">${p.opt} ${p.flavors.length}종${spec(p)?" · "+spec(p):""}</div>
+  return `<div class="card ${out?"out":""}" data-p="${i}">${ph(p.img,p.name,tg)}<div class="ct">${p.brand||""}</div><div class="nm">${p.name}</div>${p.desc?`<div class="dsc">${p.desc}</div>`:""}<div class="fl">${p.opt} ${p.flavors.length}종${spec(p)?" · "+spec(p):""}</div>
   <div class="st ${out?"no":"ok"}">${out?"재고 없음":p.opt+" "+a+"종 재고 있음"}</div><div class="buy"><span class="pr">${prTxt(p)}</span><button class="add" data-p="${i}">${out?"자세히":p.opt+" 고르기"}</button></div></div>`}
 function listHTML(list,key){
   const big=list.length>BIG,n=lim[key]||LIMIT,shown=big?list.slice(0,n):list,cards=shown.map(({p,i})=>cardHTML(p,i)).join("");
