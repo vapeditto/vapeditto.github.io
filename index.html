@@ -154,6 +154,7 @@ details p{color:var(--mu);white-space:pre-line;margin:8px 0 0;line-height:1.6}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;z-index:40;width:max-content;max-width:min(360px,90vw);text-align:center;line-height:1.5;white-space:pre-line;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .toast[hidden]{display:none}
 .hint,.notice,.note{word-break:keep-all}
+.exn{font-size:12px;font-weight:500;color:#e5251b;margin-bottom:6px}
 .dc{font-size:14px;color:var(--mu);font-weight:600;margin-bottom:2px}
 .img img{position:absolute;inset:0;background:var(--ph)}
 .tp{font-size:14px;font-weight:700;color:var(--wood);padding:0 2px}
@@ -242,7 +243,7 @@ const RELX_CAT = "RELX Pod Pro2";
 const MAXQ = {def:9, "RELX Pod Pro2":99};
 // 박스 단위 버튼: 카테고리(+소분류)에 "+10 (1박스)" 버튼이 생겨요. 필요 없으면 지우세요.
 const BOX = {"RELX Pod Pro2":{sub:"팟", unit:10}};   // 이벤트가 적용되는 카테고리
-const RELX_GIFT = {excludePrices:[6000], exNote:"※ 6,000원 팟은 10+1만 가능하며, 쏘매치 프로 기기 증정에서는 제외돼요.", name:"쏘매치 프로 기기", colors:["블루","그레이"], note:"원하시는 색상으로 제공해 드리지만, 현재 재고 상황에 따라 랜덤으로 제공될 수 있어요."};
+const RELX_GIFT = {excludePrices:[6000], exNote:"6,000원 기존 제품 팟은 기기 증정 이벤트에서 제외됩니다.", name:"쏘매치 프로 기기", colors:["블루","그레이"], note:"원하시는 색상으로 제공해 드리지만, 현재 재고 상황에 따라 랜덤으로 제공될 수 있어요."};
 // 카테고리 설명 문구 (제목 옆 회색 글씨)
 const CAT_DESC = {"일회용":"가볍게, 바로.","액상":"깊은 맛, 가득.","기기":"손에 쏙, 딱 맞게.","팟/코일":"필요할 때, 바로.","RELX Pod Pro2":"RELX Pod Pro2 전용.","니코틴 파우치":"연기 없이 간편하게.","엔드퍼프":"엔드퍼프 라인업."};
 // ===== 제품 목록 (아래만 고치면 돼요) =====
@@ -411,10 +412,10 @@ function cartUI(){
   $("cl").innerHTML=e.map(([k,l])=>{const p=PRODUCTS[l.pi],f=p.flavors[l.fi],sub=[p.single?"":f.n,(nl(l)).replace(" · ",""),spec(p,f),won(fp(p,f))].filter(Boolean).join(" · ");
     return `<div class="ci"><span>${p.name}<br><small>${sub}</small></span><span class="qty"><button data-cm="${k}">−</button><input class="qn" type="number" inputmode="numeric" min="0" value="${l.q}" data-cq="${k}" aria-label="수량"><button data-cp="${k}">+</button>${boxOf(p)?`<button class="bxs" data-cbox="${k}">+${boxOf(p).unit}</button>`:""}</span></div>`}).join("");
   {const sub=Object.values(cart).reduce((a,l)=>a+fp(PRODUCTS[l.pi],PRODUCTS[l.pi].flavors[l.fi])*l.q,0),off=discounts().reduce((a,d)=>a+d.off,0);
-  $("tot").innerHTML=(off?`<div class="dc">할인 -${won(off)}</div>`:"")+"예상 합계 "+won(sub-off)}
-  $("bn").innerHTML=bonus().map(b=>{const r=b.q%b.buy,isR=b.cat===RELX_CAT&&RELX_EVENT_ON,d=devN(b),fr=b.n-d,alt=isR?" 또는 "+RELX_GIFT.name+" 1대":"",sh=b.ship?' + '+b.ship:'',nx=isR&&b.qx>0?`<div class="bn">${RELX_GIFT.exNote}</div>`:"";
+  $("tot").innerHTML=(bonus().some(b=>b.cat===RELX_CAT&&RELX_EVENT_ON&&b.qx>0)?`<div class="exn">${RELX_GIFT.exNote}</div>`:"")+(off?`<div class="dc">할인 -${won(off)}</div>`:"")+"예상 합계 "+won(sub-off)}
+  $("bn").innerHTML=bonus().map(b=>{const r=b.q%b.buy,isR=b.cat===RELX_CAT&&RELX_EVENT_ON,d=devN(b),fr=b.n-d,alt=isR&&b.qx===0?" 또는 "+RELX_GIFT.name+" 1대":"",sh=b.ship?' + '+b.ship:'';
     let ok="";if(b.n>0)ok=d>0?`<div class="bn ok">${b.lab} ${b.buy}개 이상! ${RELX_GIFT.name} ${d}대${fr>0?" + 팟 "+fr+"개":""} 증정${sh}</div>`:`<div class="bn ok">${b.lab} ${b.buy}+${b.free} 행사 적용! ${b.n}개 증정${sh}</div>`;
-    return ok+(r?`<div class="bn">${b.lab} ${b.buy-r}개 더 담으면 ${b.free}개${alt} 증정${sh} (${b.buy}+${b.free} 행사)</div>`:"")+nx+(b.n>0&&isR&&b.nd>0?`<div class="evc"><b>혜택을 나눠서 고를 수 있어요 (총 ${b.n}번)</b>
+    return ok+(r?`<div class="bn">${b.lab} ${b.buy-r}개 더 담으면 ${b.free}개${alt} 증정${sh} (${b.buy}+${b.free} 행사)</div>`:"")+(b.n>0&&isR&&b.nd>0?`<div class="evc"><b>혜택을 나눠서 고를 수 있어요 (총 ${b.n}번)</b>
       <div class="evr"><span>${RELX_GIFT.name}</span><span class="qty"><button data-evd="-1">−</button><span>${d}대</span><button data-evd="1">+</button></span></div>
       <div class="evr"><span>10+1 (팟 증정)</span><span><b>${fr}개</b></span></div>
       ${Array.from({length:d},(_,k)=>`<div class="seg"><em>기기 ${k+1}</em>${RELX_GIFT.colors.map(c=>`<button data-ecol="${k}:${c}" class="${(evCols[k]||RELX_GIFT.colors[0])===c?"on":""}">${c}</button>`).join("")}</div>`).join("")}
