@@ -46,7 +46,7 @@ nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(-
 .quick a:hover{color:var(--wood)}
 section{padding:44px 0 4px}
 section h2{margin:0;font-size:clamp(26px,5vw,36px);letter-spacing:-.8px;font-weight:700}
-section h2 span{color:var(--mu);font-weight:600}
+section h2 span{color:var(--mu);font-weight:500;font-size:clamp(13px,2.4vw,16px);letter-spacing:-.2px;margin-left:2px}
 .rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:20px 20px 24px;margin:0 -20px;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
 .card{flex:none;width:min(264px,74vw);scroll-snap-align:start;background:var(--card);border-radius:28px;padding:18px;display:flex;flex-direction:column;position:relative;transition:transform .25s}
@@ -317,8 +317,8 @@ const blk=(t,txt,imgs)=>txt||imgs.length?`<details><summary>${t}</summary>${txt?
 function keepDetail(){const old=new Map();$("pbody").querySelectorAll("img").forEach(i=>{const s=i.getAttribute("src");if(!old.has(s))old.set(s,[]);old.get(s).push(i)});
   detail();$("pbody").querySelectorAll("img").forEach(i=>{const a=old.get(i.getAttribute("src"));if(a&&a.length)i.replaceWith(a.shift())})}
 function infoBlk(p){
-  const ml=[...new Set([p.ml,...p.flavors.map(f=>f.ml)].filter(v=>v!=null))].join(" / "),must=p.cat==="일회용";
-  const rows=[["제품 형태",p.form],["용량",ml?ml+"ml":""],["출력모드",p.mode]].filter(r=>r[1]||must);
+  const ml=p.mlText||[...new Set([p.ml,...p.flavors.map(f=>f.ml)].filter(v=>v!=null))].map(v=>v+"ml").join(" / "),must=p.cat==="일회용";
+  const rows=[["제품 형태",p.form],["용량",ml],["출력모드",p.mode]].filter(r=>r[1]||must);
   if(!rows.length&&!p.info&&!p.infoImg.length)return"";
   return `<details${must?" open":""}><summary>제품 정보</summary>${rows.length?`<dl class="kv">${rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]||"-"}</dd></div>`).join("")}</dl>`:""}${p.info?`<p>${p.info}</p>`:""}${p.infoImg.map(s=>`<img class="di" src="${s}" loading="lazy" referrerpolicy="no-referrer" alt="제품 정보" onerror="this.remove()">`).join("")}</details>`}
 function detail(){
@@ -411,6 +411,7 @@ function fromRows(rows){
   const drive=s=>{const m=s.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=|thumbnail\?id=)([\w-]{10,})/);return m?"https://drive.google.com/thumbnail?id="+m[1]+"&sz=w640":null};
   const img=s=>!s?"":drive(s)||(/^(https?:|\/|img\/|data:)/.test(s)?s:"img/"+s);
   const imgs=s=>s.split(/[,\n]/).map(x=>x.trim()).filter(Boolean).map(img);
+  const mlMulti=s=>{const a=(s||"").match(/\d+(?:\.\d+)?/g);return a&&a.length>1?a.map(x=>x+"ml").join(" / "):""};
   const num=s=>{const n=parseFloat((s||"").replace(/[^\d.]/g,""));return isNaN(n)?undefined:n};
   const stock=s=>/없|품절/.test(s)?"없음":/소량|적/.test(s)?"소량":/있/.test(s)?"있음":"없음";
   const map=new Map(),out=[];
@@ -421,6 +422,7 @@ function fromRows(rows){
     const sub=get(r,"소분류"),brand=get(r,"브랜드"),key=[cat,sub,brand,name].join("|");
     let p=map.get(key);
     if(!p){p={cat,sub:sub||undefined,brand:brand||undefined,name,price:0,img:"",tag:"",opt:"",desc:"",usage:"",usageImg:[],info:"",infoImg:[],id:"",flavors:[]};map.set(key,p);out.push(p)}
+    if(!p.mlText)p.mlText=mlMulti(get(r,"용량ml"));
     if(!p.price)p.price=num(get(r,"가격"))||0;
     if(!p.img)p.img=img(get(r,"제품사진"));
     if(!p.tag)p.tag=get(r,"태그");
@@ -433,7 +435,7 @@ function fromRows(rows){
     if(!p.info)p.info=get(r,"제품정보");
     if(!p.infoImg.length)p.infoImg=imgs(get(r,"제품정보사진"));
     if(!p.id)p.id=get(r,"링크이름").toLowerCase().replace(/[^a-z0-9-]/g,"");
-    p.flavors.push({n:get(r,"선택항목"),img:img(get(r,"선택항목사진")),s:stock(get(r,"재고")),max:num(get(r,"최대수량")),ml:num(get(r,"용량ml")),ohm:num(get(r,"저항(옴)")),d:get(r,"선택항목설명"),price:num(get(r,"가격"))});
+    p.flavors.push({n:get(r,"선택항목"),img:img(get(r,"선택항목사진")),s:stock(get(r,"재고")),max:num(get(r,"최대수량")),ml:mlMulti(get(r,"용량ml"))?undefined:num(get(r,"용량ml")),ohm:num(get(r,"저항(옴)")),d:get(r,"선택항목설명"),price:num(get(r,"가격"))});
   });
   out.forEach((p,i)=>{
     if(!p.id||out.some((o,j)=>j<i&&o.id===p.id))p.id="p"+(i+1);
