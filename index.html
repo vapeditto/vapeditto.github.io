@@ -93,7 +93,7 @@ section h2 span{color:var(--mu);font-weight:500;font-size:clamp(13px,2.4vw,16px)
 .evb{display:flex;gap:12px;align-items:center;margin:14px 0 4px;padding:10px;border-radius:20px;background:var(--card);cursor:pointer;border:1px solid var(--ln)}
 .evb img{width:76px;height:76px;border-radius:14px;object-fit:cover;flex:none;background:var(--ph)}
 .evb div{min-width:0;font-size:14px;line-height:1.45;word-break:keep-all}.evb b{display:block;font-size:15px}.evb span{color:var(--mu)}.evb em{display:block;font-style:normal;font-weight:700;color:var(--wood);margin-top:2px;font-size:13px}
-.evc{margin-top:10px;padding:12px;border-radius:14px;background:var(--ph)}.evc b{font-size:14px}.evc .seg{display:flex;gap:6px;margin-top:8px}.evc .seg button{flex:1;padding:10px 4px;border:0;border-radius:10px;background:var(--card);color:var(--tx);font-size:13px;font-weight:700;cursor:pointer}.evc .seg button.on{background:var(--tx);color:var(--bg)}.evc p{margin:8px 0 0;font-size:12px;color:var(--mu);line-height:1.5;word-break:keep-all}
+.evc{margin-top:10px;padding:12px;border-radius:14px;background:var(--ph)}.evc b{font-size:14px}.evc .seg{display:flex;gap:6px;margin-top:8px;align-items:center}.evc .seg em{font-style:normal;font-size:12px;font-weight:700;width:44px;flex:none;color:var(--mu)}.evr{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:14px;font-weight:600}.evc .seg button{flex:1;padding:10px 4px;border:0;border-radius:10px;background:var(--card);color:var(--tx);font-size:13px;font-weight:700;cursor:pointer}.evc .seg button.on{background:var(--tx);color:var(--bg)}.evc p{margin:8px 0 0;font-size:12px;color:var(--mu);line-height:1.5;word-break:keep-all}
 .bn{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--ph);font-size:14px;font-weight:600}
 .bn.ok{background:var(--ac);color:var(--act)}
 .hint{font-size:12px;color:var(--mu);margin:10px 0 0}
@@ -305,7 +305,7 @@ PRODUCTS.push(
 );
 /* ============================ */
 const $=id=>document.getElementById(id),won=n=>n.toLocaleString("ko-KR")+"원";
-let cats=[],cart={},cur=null,sel={},evPick="plus1",evColor=RELX_GIFT.colors[0];const lim={},LIMIT=12,BIG=8;
+let cats=[],cart={},cur=null,sel={},evDev=0,evCols=[];const lim={},LIMIT=12,BIG=8;
 document.title=SHOP_NAME+" · 스토어";
 $("upd").textContent=SHEET_URL?"":"마지막 재고 업데이트 "+UPDATED;
 function prep(){
@@ -391,7 +391,8 @@ function openP(i){cur=i;sel={};$("pov").hidden=false;detail();$("pbody").scrollT
 function closeP(){cur=null;$("pov").hidden=true;sync();try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
 const exPrice=(l)=>{const p=PRODUCTS[l.pi];return (RELX_GIFT.excludePrices||[]).includes(fp(p,p.flavors[l.fi]))};
 function bonus(){return Object.entries(EVENTS).map(([cat,e])=>{const ls=Object.values(cart).filter(l=>PRODUCTS[l.pi].cat===cat&&(!e.sub||PRODUCTS[l.pi].sub===e.sub)),q=ls.reduce((a,l)=>a+l.q,0),isR=cat===RELX_CAT&&RELX_EVENT_ON,qe=ls.reduce((a,l)=>a+(isR&&exPrice(l)?0:l.q),0);return {cat,lab:cat+(e.sub?' '+e.sub:''),buy:e.buy,free:e.free,ship:e.ship,q,n:Math.floor(q/e.buy)*e.free,nd:isR?Math.floor(qe/e.buy):0,qx:q-qe}}).filter(b=>b.q>0)}
-const devN=b=>b.cat===RELX_CAT&&RELX_EVENT_ON&&evPick==="device"?Math.min(b.nd,b.n):0;
+const devN=b=>b.cat===RELX_CAT&&RELX_EVENT_ON?Math.max(0,Math.min(evDev,b.nd,b.n)):0;
+const colTxt=d=>{const m={};for(let i=0;i<d;i++){const c=evCols[i]||RELX_GIFT.colors[0];m[c]=(m[c]||0)+1}return Object.entries(m).map(([c,n])=>c+" "+n).join(", ")};
 const dealOff=(c,q)=>{let r=q,o=0;for(const x of [...DEALS[c].tiers].sort((a,b)=>b.buy-a.buy)){while(r>=x.buy){o+=x.off;r-=x.buy}}return o};
 function discounts(){return Object.keys(DEALS).map(cat=>{const q=Object.values(cart).reduce((a,l)=>a+(PRODUCTS[l.pi].cat===cat?l.q:0),0);return {cat,q,off:dealOff(cat,q)}}).filter(d=>d.q>0)}
 function dealBanners(){return discounts().map(d=>{const D=DEALS[d.cat];let h=d.off>0?`<div class="bn ok">${d.cat} ${d.q}${D.unit} · ${won(d.off)} 할인 적용!</div>`:"";
@@ -400,7 +401,7 @@ const lab=l=>{const p=PRODUCTS[l.pi];return p.single?p.name:p.name+" "+p.flavors
 function msg(){
   const ls=Object.values(cart).map(l=>{const p=PRODUCTS[l.pi],s=spec(p,p.flavors[l.fi]);return `- ${lab(l)}${l.nic!=null?" "+l.nic+"%":""}${s?" ("+s+")":""} x${l.q}`});
   const bn=bonus().filter(b=>b.n>0).map(b=>{const d=devN(b),fr=b.n-d,sh=b.ship?' · '+b.ship:'';let t="";
-    if(d>0)t+=`\n[${b.lab} ${b.buy}개 이벤트] ${RELX_GIFT.name} ${d}대 증정 (${evColor})`+(fr>0?"":sh);
+    if(d>0)t+=`\n[${b.lab} ${b.buy}개 이벤트] ${RELX_GIFT.name} ${d}대 증정 (${colTxt(d)})`+(fr>0?"":sh);
     if(fr>0)t+=`\n[${b.lab} ${b.buy}+${b.free} 행사] 증정 ${fr}개${sh}`;return t}).join("")+discounts().filter(d=>d.off>0).map(d=>`\n[${d.cat} 할인] -${won(d.off)}`).join("");
   return `✿ 주문서 ✿\n${ls.join("\n")}${bn}\n\n※ 첫 주문 시, 1회 연령 확인(신분증 확인)이 필요합니다.`;
 }
@@ -413,7 +414,11 @@ function cartUI(){
   $("tot").innerHTML=(off?`<div class="dc">할인 -${won(off)}</div>`:"")+"예상 합계 "+won(sub-off)}
   $("bn").innerHTML=bonus().map(b=>{const r=b.q%b.buy,isR=b.cat===RELX_CAT&&RELX_EVENT_ON,d=devN(b),fr=b.n-d,alt=isR?" 또는 "+RELX_GIFT.name+" 1대":"",sh=b.ship?' + '+b.ship:'',nx=isR&&b.qx>0?`<div class="bn">${RELX_GIFT.exNote}</div>`:"";
     let ok="";if(b.n>0)ok=d>0?`<div class="bn ok">${b.lab} ${b.buy}개 이상! ${RELX_GIFT.name} ${d}대${fr>0?" + 팟 "+fr+"개":""} 증정${sh}</div>`:`<div class="bn ok">${b.lab} ${b.buy}+${b.free} 행사 적용! ${b.n}개 증정${sh}</div>`;
-    return ok+(r?`<div class="bn">${b.lab} ${b.buy-r}개 더 담으면 ${b.free}개${alt} 증정${sh} (${b.buy}+${b.free} 행사)</div>`:"")+nx+(b.n>0&&isR&&b.nd>0?`<div class="evc"><b>혜택을 선택해 주세요</b><div class="seg"><button data-ec="plus1" class="${evPick==="plus1"?"on":""}">10+1 증정</button><button data-ec="device" class="${evPick==="device"?"on":""}">${RELX_GIFT.name} 증정</button></div>${evPick==="device"?`<div class="seg">${RELX_GIFT.colors.map(c=>`<button data-ecol="${c}" class="${evColor===c?"on":""}">${c}</button>`).join("")}</div><p>${RELX_GIFT.note}</p>`:""}</div>`:"")}).join("");
+    return ok+(r?`<div class="bn">${b.lab} ${b.buy-r}개 더 담으면 ${b.free}개${alt} 증정${sh} (${b.buy}+${b.free} 행사)</div>`:"")+nx+(b.n>0&&isR&&b.nd>0?`<div class="evc"><b>혜택을 나눠서 고를 수 있어요 (총 ${b.n}번)</b>
+      <div class="evr"><span>${RELX_GIFT.name}</span><span class="qty"><button data-evd="-1">−</button><span>${d}대</span><button data-evd="1">+</button></span></div>
+      <div class="evr"><span>10+1 (팟 증정)</span><span><b>${fr}개</b></span></div>
+      ${Array.from({length:d},(_,k)=>`<div class="seg"><em>기기 ${k+1}</em>${RELX_GIFT.colors.map(c=>`<button data-ecol="${k}:${c}" class="${(evCols[k]||RELX_GIFT.colors[0])===c?"on":""}">${c}</button>`).join("")}</div>`).join("")}
+      ${d>0?`<p>${RELX_GIFT.note}</p>`:""}</div>`:"")}).join("");
   $("bn").innerHTML+=dealBanners();$("msg").value=msg();sync();
 }
 document.addEventListener("focusin",e=>{if(e.target.classList&&e.target.classList.contains("qn"))e.target.select()});
@@ -434,8 +439,8 @@ document.addEventListener("click",ev=>{
   if(d.fbox!==undefined){add(+d.fbox,boxOf(PRODUCTS[cur]).unit);keepDetail();return sync()}
   if(d.cm){if(--cart[d.cm].q<=0)delete cart[d.cm];return cartUI()}
   if(t.closest&&t.closest("[data-evopen]"))return openEvent();
-  if(d.ec){evPick=d.ec;return cartUI()}
-  if(d.ecol){evColor=d.ecol;return cartUI()}
+  if(d.evd){const b=bonus().find(x=>x.cat===RELX_CAT);if(b)evDev=Math.max(0,Math.min(evDev+(+d.evd),b.nd,b.n));return cartUI()}
+  if(d.ecol){const [k,c]=d.ecol.split(":");evCols[+k]=c;return cartUI()}
   if(d.more){lim[d.more]=(lim[d.more]||LIMIT)+LIMIT;return render()}
   if(d.qa!==undefined){if(addQ(+d.qa)===false)return;t.textContent="담음 ✓";setTimeout(()=>{t.textContent="담기"},900);return}
   const c=t.closest("[data-p]");if(c&&!$("pov").contains(t))openP(+c.dataset.p);
