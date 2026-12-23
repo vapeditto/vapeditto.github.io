@@ -274,7 +274,10 @@ const GROUP_EVENTS = [
   lab:"버블몬 팟", buy:4, free:1, giftName:"그래피티 II 기기",
   colors:["파스텔 블루","그린","핑크","옐로우","블랙"],
   note:"원하시는 색상으로 제공해 드리지만, 현재 재고 상황에 따라 랜덤으로 제공될 수 있어요.",
-  label:"버블몬 그래피티 팟 4+1 (팟 또는 기기)"}];
+  label:"버블몬 그래피티 팟 4+1 (팟 또는 기기 증정)"},
+ {key:"zesty", cat:"일회용", test:p=>/제스티바/.test(p.name)&&/팟/.test(p.name)&&!/디바이스|기기/.test(p.name),
+  lab:"제스티바 팟", buy:3, free:1, giftName:"제스티바 기기", only:true, colors:[], note:"",
+  label:"제스티바 팟 3+1 (기기 증정)"}];
 // 기기+팟 세트 할인 (위베이프 초특가딜): 기기 1대에 팟 1~3개를 같이 담으면 할인. 팟 4개 단위는 위의 4+1 증정으로 처리돼요.
 // on:false 로 바꾸면 행사가 꺼져요.
 const SET_DEALS = [
@@ -392,7 +395,7 @@ function render(){
     if(!list.length)return"";
     const so=SUBS[c]||[],subs=[...new Set(list.map(x=>x.p.sub||""))].sort((a,b)=>so.indexOf(a)-so.indexOf(b));
     const body=subs.length===1&&subs[0]===""?listHTML(list,"k"+ci):subs.map((s,si)=>(s?`<h3 class="subh">${s}</h3>`:"")+listHTML(list.filter(x=>(x.p.sub||"")===s),"k"+ci+"-"+si)).join("");
-    return `<section id="c-${ci}"><h2>${c}. <span>${CAT_DESC[c]||""}</span>${EVENTS[c]?'<em class="ev">'+(EVENTS[c].label||EVENTS[c].buy+'+'+EVENTS[c].free+' 행사'+(EVENTS[c].ship?' · '+EVENTS[c].ship:'')+(EVENTS[c].sub?' ('+EVENTS[c].sub+'만 해당)':''))+'</em>':''}${DEALS[c]?'<em class="ev">'+DEALS[c].label+'</em>':''}</h2>${GROUP_EVENTS.filter(g=>g.cat===c&&list.some(x=>g.test(x.p))).map(g=>'<div class="evs">'+g.label+'</div>').join('')}${RELX_EVENT_ON&&RELX_BANNER&&RELX_BANNER.cat===c&&EVENT.title?`<div class="evb" data-evopen="1">${EVENT.img?`<img src="${EVENT.img}" alt="" loading="lazy" onerror="this.remove()">`:""}<div><b>${RELX_BANNER.title}</b><span>${RELX_BANNER.text}</span><em>${RELX_BANNER.more} ›</em></div></div>`:""}${body}</section>`;
+    return `<section id="c-${ci}"><h2>${c}. <span>${CAT_DESC[c]||""}</span>${EVENTS[c]?'<em class="ev">'+(EVENTS[c].label||EVENTS[c].buy+'+'+EVENTS[c].free+' 행사'+(EVENTS[c].ship?' · '+EVENTS[c].ship:'')+(EVENTS[c].sub?' ('+EVENTS[c].sub+'만 해당)':''))+'</em>':''}${DEALS[c]?'<em class="ev">'+DEALS[c].label+'</em>':''}</h2>${(()=>{const gs=GROUP_EVENTS.filter(g=>g.cat===c&&list.some(x=>g.test(x.p)));return gs.length?'<div class="evs">📢 '+c+' 제품별 이벤트'+gs.map(g=>'<br>● '+g.label).join('')+'</div>':''})()}${RELX_EVENT_ON&&RELX_BANNER&&RELX_BANNER.cat===c&&EVENT.title?`<div class="evb" data-evopen="1">${EVENT.img?`<img src="${EVENT.img}" alt="" loading="lazy" onerror="this.remove()">`:""}<div><b>${RELX_BANNER.title}</b><span>${RELX_BANNER.text}</span><em>${RELX_BANNER.more} ›</em></div></div>`:""}${body}</section>`;
   }).join("");
   $("secs").innerHTML=html||`<div class="empty">검색 결과가 없어요.</div>`;sync();
 }
@@ -446,12 +449,12 @@ const setOffTotal=()=>setDeals().reduce((a,x)=>a+x.off,0);
 function sBanners(){return setDeals().map(x=>{let h="";if(x.off>0)h+=`<div class="bn ok">${x.d.lab} 할인 적용! -${won(x.off)}${x.s4>0?" (기기 "+x.s4+"대 무료)":""}</div>`;
   if(x.D2>0&&x.P===0)h+=`<div class="bn">${x.d.lab.replace(" 세트","")} 팟을 같이 담으면 세트 할인 (${x.d.label})</div>`;
   else if(x.D2>0&&x.pr>0)h+=`<div class="bn">팟 ${x.d.mod-x.pr}개 더 담으면 기기 ${won(x.d.full)} 할인 (팟 ${x.d.mod}개 + 기기 세트)</div>`;return h}).join("")}
-function gbonus(){return GROUP_EVENTS.map(g=>{const q=Object.values(cart).reduce((a,l)=>a+(g.test(PRODUCTS[l.pi])?l.q:0),0),sd=SET_DEALS.find(d=>d.on&&d.gift===g.key),s4=sd?setCalc(sd).s4:0,n=Math.max(0,Math.floor(q/g.buy)-s4)*g.free,d=Math.max(0,Math.min(gDev[g.key]||0,n));return {g,q,n,d,s4}}).filter(x=>x.q>0)}
-const gColTxt=(g,d)=>{const m={},cs=gCols[g.key]||[];for(let i=0;i<d;i++){const c=cs[i]||g.colors[0];m[c]=(m[c]||0)+1}return Object.entries(m).map(([c,n])=>c+" "+n).join(", ")};
+function gbonus(){return GROUP_EVENTS.map(g=>{const q=Object.values(cart).reduce((a,l)=>a+(g.test(PRODUCTS[l.pi])?l.q:0),0),sd=SET_DEALS.find(d=>d.on&&d.gift===g.key),s4=sd?setCalc(sd).s4:0,n=Math.max(0,Math.floor(q/g.buy)-s4)*g.free,d=g.only?n:Math.max(0,Math.min(gDev[g.key]||0,n));return {g,q,n,d,s4}}).filter(x=>x.q>0)}
+const gColTxt=(g,d)=>{if(!g.colors.length)return "";const m={},cs=gCols[g.key]||[];for(let i=0;i<d;i++){const c=cs[i]||g.colors[0];m[c]=(m[c]||0)+1}return Object.entries(m).map(([c,n])=>c+" "+n).join(", ")};
 function gBanners(){return gbonus().map(({g,q,n,d,s4})=>{const r=q%g.buy,fr=n-d,sd=SET_DEALS.find(x=>x.on&&x.gift===g.key),pend=sd?setCalc(sd).D2>0:false;let h="";
   if(n>0)h+=d>0?`<div class="bn ok">${g.lab} ${g.buy}개 이상! ${g.giftName} ${d}대${fr>0?" + 팟 "+fr+"개":""} 증정</div>`:`<div class="bn ok">${g.lab} ${g.buy}+${g.free} 적용! 팟 ${n}개 증정</div>`;
-  if(r&&!pend)h+=`<div class="bn">${g.lab} ${g.buy-r}개 더 담으면 ${g.free}개 또는 ${g.giftName} 1대 증정 (${g.buy}+${g.free} 행사)</div>`;
-  if(n>0)h+=`<div class="evc"><b>기기 증정을 원하시면 선택해 주세요</b>
+  if(r&&!pend)h+=`<div class="bn">${g.lab} ${g.buy-r}개 더 담으면 ${g.only?"":g.free+"개 또는 "}${g.giftName} 1대 증정 (${g.buy}+${g.free} 행사)</div>`;
+  if(n>0&&!g.only)h+=`<div class="evc"><b>기기 증정을 원하시면 선택해 주세요</b>
    <div class="evr"><span>${g.giftName} <small style="font-weight:500;color:var(--mu)">(최대 ${n}대)</small></span><span class="qty"><button data-gevd="${g.key}:-1">−</button><span>${d}대</span><button data-gevd="${g.key}:1">+</button></span></div>
    ${Array.from({length:d},(_,k)=>`<div class="seg"><em>기기 ${k+1}</em>${g.colors.map(c=>`<button data-gcol="${g.key}:${k}:${c}" class="${((gCols[g.key]||[])[k]||g.colors[0])===c?"on":""}">${c}</button>`).join("")}</div>`).join("")}
    ${d>0?`<p>${g.note}</p>`:""}</div>`;
@@ -465,7 +468,7 @@ function dealBanners(){return discounts().map(d=>{const D=DEALS[d.cat];let h=d.o
 const lab=l=>{const p=PRODUCTS[l.pi];return p.single?p.name:p.name+" "+p.flavors[l.fi].n};
 function msg(){
   const ls=Object.values(cart).map(l=>{const p=PRODUCTS[l.pi],s=spec(p,p.flavors[l.fi]);return `- ${lab(l)}${l.nic!=null?" "+l.nic+"%":""}${s?" ("+s+")":""} x${l.q}`});
-  const gm=gbonus().filter(x=>x.n>0).map(({g,n,d})=>{let t="";if(d>0)t+=`\n[${g.lab} ${g.buy}개 이벤트] ${g.giftName} ${d}대 증정 (${gColTxt(g,d)})`;if(n-d>0)t+=`\n[${g.lab} ${g.buy}+${g.free} 행사] 증정 팟 ${n-d}개`;return t}).join("");
+  const gm=gbonus().filter(x=>x.n>0).map(({g,n,d})=>{let t="";if(d>0)t+=`\n[${g.lab} ${g.buy}개 이벤트] ${g.giftName} ${d}대 증정${g.colors.length?" ("+gColTxt(g,d)+")":""}`;if(n-d>0)t+=`\n[${g.lab} ${g.buy}+${g.free} 행사] 증정 팟 ${n-d}개`;return t}).join("");
   const bn=bonus().filter(b=>b.n>0).map(b=>{const d=devN(b),fr=b.n-d,sh=b.ship?' · '+b.ship:'';let t="";
     if(d>0)t+=`\n[${b.lab} ${b.buy}개 이벤트] ${RELX_GIFT.name} ${d}대 증정 (${colTxt(d)})`+(fr>0?"":sh);
     if(fr>0)t+=`\n[${b.lab} ${b.buy}+${b.free} 행사] 증정 ${fr}개${sh}`;return t}).join("")+discounts().filter(d=>d.off>0).map(d=>`\n[${d.cat} 할인] -${won(d.off)}`).join("")+setDeals().filter(x=>x.off>0).map(x=>`\n[${x.d.lab} 할인] -${won(x.off)}`).join("");
