@@ -229,6 +229,10 @@ const EVENT = {title:"1년 3개월 만에 돌아온\n릴렉스 기기 증정 이
  text:"릴렉스 팟 10개 구매 시,\n기존 10+1 혜택 또는\n쏘매치 프로 기기 1대 증정 중\n원하시는 혜택으로 선택하실 수 있습니다.\n\n✨ 쏘매치 프로 기기 안내\n✔ 릴렉스 팟 호환 가능\n✔ 인피니티2와는 다른 별도 기기\n✔ 작고 가벼운 포켓 사이즈\n✔ 블루 / 그레이 중 색상 선택 가능\n\n📌 원하시는 색상으로 제공해 드리지만, 현재 재고 상황에 따라 랜덤으로 제공될 수 있는 점 양해 부탁드립니다.\n\n⏳ 본 이벤트는 재고 소진 시까지 진행됩니다.\n\n오랜만에 돌아온 특별한 혜택,\n이번 기회 놓치지 마세요!"};
 // 릴렉스 이벤트 배너(RELX Pod Pro2 맨 위에 항상 보여요. 이벤트가 끝나면 RELX_BANNER 를 null 로 바꾸면 사라져요)
 const RELX_BANNER = {cat:"RELX Pod Pro2", title:"릴렉스 팟 10개 구매 시", text:"10+1 또는 쏘매치 프로 기기 1대 증정", more:"이벤트 자세히 보기"};
+// ★ 릴렉스 이벤트 스위치: true = 진행 중, false = 종료 (false 로 바꾸면 배너·기기 선택·이벤트 팝업이 모두 꺼져요)
+const RELX_EVENT_ON = true;
+// 이벤트가 끝난 뒤 예전 이벤트 링크(?event)로 들어온 손님에게 보여줄 안내 (필요 없으면 title 을 "" 로)
+const EVENT_END = {title:"이벤트가 종료되었어요", text:"릴렉스 기기 증정 이벤트가 종료되었습니다.\n기존 10+1 혜택은 그대로 진행돼요.", btn:"확인"};
 const RELX_CAT = "RELX Pod Pro2";   // 이벤트가 적용되는 카테고리
 const RELX_GIFT = {name:"쏘매치 프로 기기", colors:["블루","그레이"], note:"원하시는 색상으로 제공해 드리지만, 현재 재고 상황에 따라 랜덤으로 제공될 수 있어요."};
 // 카테고리 설명 문구 (제목 옆 회색 글씨)
@@ -334,7 +338,7 @@ function render(){
     if(!list.length)return"";
     const so=SUBS[c]||[],subs=[...new Set(list.map(x=>x.p.sub||""))].sort((a,b)=>so.indexOf(a)-so.indexOf(b));
     const body=subs.length===1&&subs[0]===""?listHTML(list,"k"+ci):subs.map((s,si)=>(s?`<h3 class="subh">${s}</h3>`:"")+listHTML(list.filter(x=>(x.p.sub||"")===s),"k"+ci+"-"+si)).join("");
-    return `<section id="c-${ci}"><h2>${c}. <span>${CAT_DESC[c]||""}</span>${EVENTS[c]?'<em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+' 행사'+(EVENTS[c].ship?' · '+EVENTS[c].ship:'')+(EVENTS[c].sub?' ('+EVENTS[c].sub+'만 해당)':'')+'</em>':''}${DEALS[c]?'<em class="ev">'+DEALS[c].label+'</em>':''}</h2>${RELX_BANNER&&RELX_BANNER.cat===c&&EVENT.title?`<div class="evb" data-evopen="1">${EVENT.img?`<img src="${EVENT.img}" alt="" loading="lazy" onerror="this.remove()">`:""}<div><b>${RELX_BANNER.title}</b><span>${RELX_BANNER.text}</span><em>${RELX_BANNER.more} ›</em></div></div>`:""}${body}</section>`;
+    return `<section id="c-${ci}"><h2>${c}. <span>${CAT_DESC[c]||""}</span>${EVENTS[c]?'<em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+' 행사'+(EVENTS[c].ship?' · '+EVENTS[c].ship:'')+(EVENTS[c].sub?' ('+EVENTS[c].sub+'만 해당)':'')+'</em>':''}${DEALS[c]?'<em class="ev">'+DEALS[c].label+'</em>':''}</h2>${RELX_EVENT_ON&&RELX_BANNER&&RELX_BANNER.cat===c&&EVENT.title?`<div class="evb" data-evopen="1">${EVENT.img?`<img src="${EVENT.img}" alt="" loading="lazy" onerror="this.remove()">`:""}<div><b>${RELX_BANNER.title}</b><span>${RELX_BANNER.text}</span><em>${RELX_BANNER.more} ›</em></div></div>`:""}${body}</section>`;
   }).join("");
   $("secs").innerHTML=html||`<div class="empty">검색 결과가 없어요.</div>`;sync();
 }
@@ -381,7 +385,7 @@ function dealBanners(){return discounts().map(d=>{const D=DEALS[d.cat];let h=d.o
 const lab=l=>{const p=PRODUCTS[l.pi];return p.single?p.name:p.name+" "+p.flavors[l.fi].n};
 function msg(){
   const ls=Object.values(cart).map(l=>{const p=PRODUCTS[l.pi],s=spec(p,p.flavors[l.fi]);return `- ${lab(l)}${l.nic!=null?" "+l.nic+"%":""}${s?" ("+s+")":""} x${l.q}`});
-  const bn=bonus().filter(b=>b.n>0).map(b=>b.cat===RELX_CAT&&evPick==="device"?`\n[${b.lab} ${b.buy}개 이벤트] ${RELX_GIFT.name} ${b.n}대 증정 (${evColor})${b.ship?' · '+b.ship:''}`:`\n[${b.lab} ${b.buy}+${b.free} 행사] 증정 ${b.n}개${b.ship?' · '+b.ship:''}`).join("")+discounts().filter(d=>d.off>0).map(d=>`\n[${d.cat} 할인] -${won(d.off)}`).join("");
+  const bn=bonus().filter(b=>b.n>0).map(b=>b.cat===RELX_CAT&&RELX_EVENT_ON&&evPick==="device"?`\n[${b.lab} ${b.buy}개 이벤트] ${RELX_GIFT.name} ${b.n}대 증정 (${evColor})${b.ship?' · '+b.ship:''}`:`\n[${b.lab} ${b.buy}+${b.free} 행사] 증정 ${b.n}개${b.ship?' · '+b.ship:''}`).join("")+discounts().filter(d=>d.off>0).map(d=>`\n[${d.cat} 할인] -${won(d.off)}`).join("");
   return `✿ 주문서 ✿\n${ls.join("\n")}${bn}\n\n※ 첫 주문 시, 1회 연령 확인(신분증 확인)이 필요합니다.`;
 }
 function cartUI(){
@@ -391,7 +395,7 @@ function cartUI(){
     return `<div class="ci"><span>${p.name}<br><small>${sub}</small></span><span class="qty"><button data-cm="${k}">−</button><span>${l.q}</span><button data-cp="${k}">+</button></span></div>`}).join("");
   {const sub=Object.values(cart).reduce((a,l)=>a+fp(PRODUCTS[l.pi],PRODUCTS[l.pi].flavors[l.fi])*l.q,0),off=discounts().reduce((a,d)=>a+d.off,0);
   $("tot").innerHTML=(off?`<div class="dc">할인 -${won(off)}</div>`:"")+"예상 합계 "+won(sub-off)}
-  $("bn").innerHTML=bonus().map(b=>{const r=b.q%b.buy,dev=b.cat===RELX_CAT&&evPick==="device",alt=b.cat===RELX_CAT?" 또는 "+RELX_GIFT.name+" 1대":"";return (b.n>0?(dev?`<div class="bn ok">${b.lab} ${b.buy}개 이상! ${RELX_GIFT.name} ${b.n}대 증정${b.ship?' + '+b.ship:''}</div>`:`<div class="bn ok">${b.lab} ${b.buy}+${b.free} 행사 적용! ${b.n}개 증정${b.ship?' + '+b.ship:''}</div>`):"")+(r?`<div class="bn">${b.lab} ${b.buy-r}개 더 담으면 ${b.free}개${alt} 증정${b.ship?' + '+b.ship:''} (${b.buy}+${b.free} 행사)</div>`:"")+(b.n>0&&b.cat===RELX_CAT?`<div class="evc"><b>혜택을 선택해 주세요</b><div class="seg"><button data-ec="plus1" class="${evPick==="plus1"?"on":""}">10+1 증정</button><button data-ec="device" class="${dev?"on":""}">${RELX_GIFT.name} 증정</button></div>${dev?`<div class="seg">${RELX_GIFT.colors.map(c=>`<button data-ecol="${c}" class="${evColor===c?"on":""}">${c}</button>`).join("")}</div><p>${RELX_GIFT.note}</p>`:""}</div>`:"")}).join("");
+  $("bn").innerHTML=bonus().map(b=>{const r=b.q%b.buy,dev=b.cat===RELX_CAT&&RELX_EVENT_ON&&evPick==="device",alt=b.cat===RELX_CAT&&RELX_EVENT_ON?" 또는 "+RELX_GIFT.name+" 1대":"";return (b.n>0?(dev?`<div class="bn ok">${b.lab} ${b.buy}개 이상! ${RELX_GIFT.name} ${b.n}대 증정${b.ship?' + '+b.ship:''}</div>`:`<div class="bn ok">${b.lab} ${b.buy}+${b.free} 행사 적용! ${b.n}개 증정${b.ship?' + '+b.ship:''}</div>`):"")+(r?`<div class="bn">${b.lab} ${b.buy-r}개 더 담으면 ${b.free}개${alt} 증정${b.ship?' + '+b.ship:''} (${b.buy}+${b.free} 행사)</div>`:"")+(b.n>0&&b.cat===RELX_CAT&&RELX_EVENT_ON?`<div class="evc"><b>혜택을 선택해 주세요</b><div class="seg"><button data-ec="plus1" class="${evPick==="plus1"?"on":""}">10+1 증정</button><button data-ec="device" class="${dev?"on":""}">${RELX_GIFT.name} 증정</button></div>${dev?`<div class="seg">${RELX_GIFT.colors.map(c=>`<button data-ecol="${c}" class="${evColor===c?"on":""}">${c}</button>`).join("")}</div><p>${RELX_GIFT.note}</p>`:""}</div>`:"")}).join("");
   $("bn").innerHTML+=dealBanners();$("msg").value=msg();sync();
 }
 document.addEventListener("click",ev=>{
@@ -422,7 +426,9 @@ $("cp").onclick=async()=>{const m=$("msg").value;let ok=true;try{await navigator
 if(!PHONE)$("ms").remove();
 let ok=false;try{ok=sessionStorage.getItem("adult")==="1"}catch(e){}
 function openEvent(){if(!EVENT.title)return;$("evt").textContent=EVENT.title;$("evp").textContent=EVENT.text||"";$("evimg").innerHTML=EVENT.img?`<img src="${EVENT.img}" alt="" onerror="this.remove()">`:"";$("evok").textContent=EVENT.btn||"확인";$("evov").hidden=false}
-function showEvent(){if(new URLSearchParams(location.search).has("event"))openEvent()}
+function showEvent(){if(!new URLSearchParams(location.search).has("event"))return;
+  if(RELX_EVENT_ON)return openEvent();
+  if(EVENT_END.title){$("evt").textContent=EVENT_END.title;$("evp").textContent=EVENT_END.text||"";$("evimg").innerHTML="";$("evok").textContent=EVENT_END.btn||"확인";$("evov").hidden=false}}
 $("evok").onclick=()=>{$("evov").hidden=true};$("evov").onclick=e=>{if(e.target.id==="evov")$("evov").hidden=true};
 if(!ok)$("gate").hidden=false;else showEvent();
 $("yes").onclick=()=>{try{sessionStorage.setItem("adult","1")}catch(e){}$("gate").hidden=true;showEvent()};
