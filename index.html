@@ -267,6 +267,20 @@ function shipInfo(){
   let hint="";
   if(!free){if(need.length)hint=`${need[0][1]} ${need[0][0]}개 더 담으면 무료배송`;else if(entAll>0)hint="엔드퍼프 액상·스타터킷과 함께 담으면 무료배송"}
   return{free,hint}}
+// 상품 묶음 행사 (카테고리 전체가 아니라 특정 제품만): test 에 해당하는 제품 N개 구매 시 팟 또는 기기 증정
+const GROUP_EVENTS = [
+ {key:"graffiti", cat:"일회용", test:p=>/그래피티/.test(p.name)&&/팟/.test(p.name)&&!/디바이스|기기/.test(p.name),
+  lab:"버블몬 팟", buy:4, free:1, giftName:"그래피티 II 기기",
+  colors:["파스텔 블루","그린","핑크","옐로우","블랙"],
+  note:"원하시는 색상으로 제공해 드리지만, 현재 재고 상황에 따라 랜덤으로 제공될 수 있어요.",
+  label:"버블몬 팟 4+1 (팟 또는 기기 증정)"}];
+// 기기+팟 세트 할인 (위베이프 초특가딜): 기기 1대에 팟 1~3개를 같이 담으면 할인. 팟 4개 단위는 위의 4+1 증정으로 처리돼요.
+// on:false 로 바꾸면 행사가 꺼져요.
+const SET_DEALS = [
+ {key:"graffitiset", cat:"일회용", on:true, lab:"그래피티 세트", label:"기기+팟 세트 할인", mod:4, full:25000, gift:"graffiti",
+  dev:p=>/그래피티/.test(p.name)&&/디바이스|기기/.test(p.name),
+  pod:p=>/그래피티/.test(p.name)&&/팟/.test(p.name)&&!/디바이스|기기/.test(p.name),
+  off:{1:5000, 2:5000, 3:6000}}];
 const SHIP_FEE = 3500;   // 택배비 (RELX 팟 10개 이상이면 무료배송으로 표시)
 const RELX_CAT = "RELX Pod Pro2";
 // 한 줄(한 맛)당 담을 수 있는 최대 수량 (기본 9개, RELX Pod Pro2 는 99개)
@@ -336,7 +350,7 @@ PRODUCTS.push(
 );
 /* ============================ */
 const $=id=>document.getElementById(id),won=n=>n.toLocaleString("ko-KR")+"원";
-let cats=[],cart={},cur=null,sel={},evDev=0,evCols=[];const lim={},LIMIT=12,BIG=8;
+let cats=[],cart={},cur=null,sel={},evDev=0,evCols=[],gDev={},gCols={};const lim={},LIMIT=12,BIG=8;
 document.title=SHOP_NAME+" · 스토어";
 $("upd").textContent=SHEET_URL?"":"마지막 재고 업데이트 "+UPDATED;
 function prep(){
@@ -377,7 +391,7 @@ function render(){
     if(!list.length)return"";
     const so=SUBS[c]||[],subs=[...new Set(list.map(x=>x.p.sub||""))].sort((a,b)=>so.indexOf(a)-so.indexOf(b));
     const body=subs.length===1&&subs[0]===""?listHTML(list,"k"+ci):subs.map((s,si)=>(s?`<h3 class="subh">${s}</h3>`:"")+listHTML(list.filter(x=>(x.p.sub||"")===s),"k"+ci+"-"+si)).join("");
-    return `<section id="c-${ci}"><h2>${c}. <span>${CAT_DESC[c]||""}</span>${EVENTS[c]?'<em class="ev">'+(EVENTS[c].label||EVENTS[c].buy+'+'+EVENTS[c].free+' 행사'+(EVENTS[c].ship?' · '+EVENTS[c].ship:'')+(EVENTS[c].sub?' ('+EVENTS[c].sub+'만 해당)':''))+'</em>':''}${DEALS[c]?'<em class="ev">'+DEALS[c].label+'</em>':''}</h2>${RELX_EVENT_ON&&RELX_BANNER&&RELX_BANNER.cat===c&&EVENT.title?`<div class="evb" data-evopen="1">${EVENT.img?`<img src="${EVENT.img}" alt="" loading="lazy" onerror="this.remove()">`:""}<div><b>${RELX_BANNER.title}</b><span>${RELX_BANNER.text}</span><em>${RELX_BANNER.more} ›</em></div></div>`:""}${body}</section>`;
+    return `<section id="c-${ci}"><h2>${c}. <span>${CAT_DESC[c]||""}</span>${EVENTS[c]?'<em class="ev">'+(EVENTS[c].label||EVENTS[c].buy+'+'+EVENTS[c].free+' 행사'+(EVENTS[c].ship?' · '+EVENTS[c].ship:'')+(EVENTS[c].sub?' ('+EVENTS[c].sub+'만 해당)':''))+'</em>':''}${DEALS[c]?'<em class="ev">'+DEALS[c].label+'</em>':''}${GROUP_EVENTS.filter(g=>g.cat===c&&list.some(x=>g.test(x.p))).map(g=>'<em class="ev">'+g.label+'</em>').join('')}${SET_DEALS.filter(d=>d.on&&d.cat===c&&list.some(x=>d.dev(x.p))).map(d=>'<em class="ev">그래피티 '+d.label+'</em>').join('')}</h2>${RELX_EVENT_ON&&RELX_BANNER&&RELX_BANNER.cat===c&&EVENT.title?`<div class="evb" data-evopen="1">${EVENT.img?`<img src="${EVENT.img}" alt="" loading="lazy" onerror="this.remove()">`:""}<div><b>${RELX_BANNER.title}</b><span>${RELX_BANNER.text}</span><em>${RELX_BANNER.more} ›</em></div></div>`:""}${body}</section>`;
   }).join("");
   $("secs").innerHTML=html||`<div class="empty">검색 결과가 없어요.</div>`;sync();
 }
@@ -421,7 +435,26 @@ function addQ(i){const ok=setQ(i,0,qOf(i,0)+1);sync();return ok}
 function openP(i){cur=i;sel={};$("pov").hidden=false;detail();$("pbody").scrollTop=0;sync();try{history.replaceState(null,"","#p-"+PRODUCTS[i].id)}catch(e){}}
 function closeP(){cur=null;$("pov").hidden=true;sync();try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
 const exPrice=(l)=>{const p=PRODUCTS[l.pi];return (RELX_GIFT.excludePrices||[]).includes(fp(p,p.flavors[l.fi]))};
-function bonus(){return Object.entries(EVENTS).map(([cat,e])=>{const ls=Object.values(cart).filter(l=>PRODUCTS[l.pi].cat===cat&&(!e.sub||PRODUCTS[l.pi].sub===e.sub)),q=ls.reduce((a,l)=>a+l.q,0),isR=cat===RELX_CAT&&RELX_EVENT_ON,qe=ls.reduce((a,l)=>a+(isR&&exPrice(l)?0:l.q),0);return {cat,lab:e.short||cat+(e.sub?' '+e.sub:''),buy:e.buy,free:e.free,ship:e.ship,q,n:Math.floor(q/e.buy)*e.free,nd:isR?Math.floor(qe/e.buy):0,qx:q-qe}}).filter(b=>b.q>0)}
+function bonus(){return Object.entries(EVENTS).map(([cat,e])=>{const ls=Object.values(cart).filter(l=>PRODUCTS[l.pi].cat===cat&&(!e.sub||PRODUCTS[l.pi].sub===e.sub)&&!GROUP_EVENTS.some(g=>g.cat===cat&&g.test(PRODUCTS[l.pi]))),q=ls.reduce((a,l)=>a+l.q,0),isR=cat===RELX_CAT&&RELX_EVENT_ON,qe=ls.reduce((a,l)=>a+(isR&&exPrice(l)?0:l.q),0);return {cat,lab:e.short||cat+(e.sub?' '+e.sub:''),buy:e.buy,free:e.free,ship:e.ship,q,n:Math.floor(q/e.buy)*e.free,nd:isR?Math.floor(qe/e.buy):0,qx:q-qe}}).filter(b=>b.q>0)}
+function setCalc(d){let D=0,P=0;for(const l of Object.values(cart)){const p=PRODUCTS[l.pi];if(d.dev(p))D+=l.q;else if(d.pod(p))P+=l.q}
+  const groups=Math.floor(P/d.mod),s4=Math.min(D,groups),D2=D-s4,pr=P%d.mod,du=Math.min(D2,pr);let part=0;
+  for(let i=0;i<du;i++){const k=Math.floor(pr/du)+(i<pr%du?1:0);part+=d.off[k]||0}
+  return {d,D,P,s4,D2,pr,off:s4*d.full+part,part}}
+const setDeals=()=>SET_DEALS.filter(d=>d.on).map(setCalc).filter(x=>x.D>0||x.P>0);
+const setOffTotal=()=>setDeals().reduce((a,x)=>a+x.off,0);
+function sBanners(){return setDeals().map(x=>{let h="";if(x.off>0)h+=`<div class="bn ok">${x.d.lab} 할인 적용! -${won(x.off)}${x.s4>0?" (기기 "+x.s4+"대 무료)":""}</div>`;
+  if(x.D2>0&&x.P===0)h+=`<div class="bn">${x.d.lab.replace(" 세트","")} 팟을 같이 담으면 세트 할인 (${x.d.label})</div>`;
+  else if(x.D2>0&&x.pr>0)h+=`<div class="bn">팟 ${x.d.mod-x.pr}개 더 담으면 기기 ${won(x.d.full)} 할인 (팟 ${x.d.mod}개 + 기기 세트)</div>`;return h}).join("")}
+function gbonus(){return GROUP_EVENTS.map(g=>{const q=Object.values(cart).reduce((a,l)=>a+(g.test(PRODUCTS[l.pi])?l.q:0),0),sd=SET_DEALS.find(d=>d.on&&d.gift===g.key),s4=sd?setCalc(sd).s4:0,n=Math.max(0,Math.floor(q/g.buy)-s4)*g.free,d=Math.max(0,Math.min(gDev[g.key]||0,n));return {g,q,n,d,s4}}).filter(x=>x.q>0)}
+const gColTxt=(g,d)=>{const m={},cs=gCols[g.key]||[];for(let i=0;i<d;i++){const c=cs[i]||g.colors[0];m[c]=(m[c]||0)+1}return Object.entries(m).map(([c,n])=>c+" "+n).join(", ")};
+function gBanners(){return gbonus().map(({g,q,n,d,s4})=>{const r=q%g.buy,fr=n-d,sd=SET_DEALS.find(x=>x.on&&x.gift===g.key),pend=sd?setCalc(sd).D2>0:false;let h="";
+  if(n>0)h+=d>0?`<div class="bn ok">${g.lab} ${g.buy}개 이상! ${g.giftName} ${d}대${fr>0?" + 팟 "+fr+"개":""} 증정</div>`:`<div class="bn ok">${g.lab} ${g.buy}+${g.free} 적용! 팟 ${n}개 증정</div>`;
+  if(r&&!pend)h+=`<div class="bn">${g.lab} ${g.buy-r}개 더 담으면 ${g.free}개 또는 ${g.giftName} 1대 증정 (${g.buy}+${g.free} 행사)</div>`;
+  if(n>0)h+=`<div class="evc"><b>기기 증정을 원하시면 선택해 주세요</b>
+   <div class="evr"><span>${g.giftName} <small style="font-weight:500;color:var(--mu)">(최대 ${n}대)</small></span><span class="qty"><button data-gevd="${g.key}:-1">−</button><span>${d}대</span><button data-gevd="${g.key}:1">+</button></span></div>
+   ${Array.from({length:d},(_,k)=>`<div class="seg"><em>기기 ${k+1}</em>${g.colors.map(c=>`<button data-gcol="${g.key}:${k}:${c}" class="${((gCols[g.key]||[])[k]||g.colors[0])===c?"on":""}">${c}</button>`).join("")}</div>`).join("")}
+   ${d>0?`<p>${g.note}</p>`:""}</div>`;
+  return h}).join("")}
 const devN=b=>b.cat===RELX_CAT&&RELX_EVENT_ON?Math.max(0,Math.min(evDev,b.nd,b.n)):0;
 const colTxt=d=>{const m={};for(let i=0;i<d;i++){const c=evCols[i]||RELX_GIFT.colors[0];m[c]=(m[c]||0)+1}return Object.entries(m).map(([c,n])=>c+" "+n).join(", ")};
 const dealOff=(c,q)=>{let r=q,o=0;for(const x of [...DEALS[c].tiers].sort((a,b)=>b.buy-a.buy)){while(r>=x.buy){o+=x.off;r-=x.buy}}return o};
@@ -431,17 +464,18 @@ function dealBanners(){return discounts().map(d=>{const D=DEALS[d.cat];let h=d.o
 const lab=l=>{const p=PRODUCTS[l.pi];return p.single?p.name:p.name+" "+p.flavors[l.fi].n};
 function msg(){
   const ls=Object.values(cart).map(l=>{const p=PRODUCTS[l.pi],s=spec(p,p.flavors[l.fi]);return `- ${lab(l)}${l.nic!=null?" "+l.nic+"%":""}${s?" ("+s+")":""} x${l.q}`});
+  const gm=gbonus().filter(x=>x.n>0).map(({g,n,d})=>{let t="";if(d>0)t+=`\n[${g.lab} ${g.buy}개 이벤트] ${g.giftName} ${d}대 증정 (${gColTxt(g,d)})`;if(n-d>0)t+=`\n[${g.lab} ${g.buy}+${g.free} 행사] 증정 팟 ${n-d}개`;return t}).join("");
   const bn=bonus().filter(b=>b.n>0).map(b=>{const d=devN(b),fr=b.n-d,sh=b.ship?' · '+b.ship:'';let t="";
     if(d>0)t+=`\n[${b.lab} ${b.buy}개 이벤트] ${RELX_GIFT.name} ${d}대 증정 (${colTxt(d)})`+(fr>0?"":sh);
-    if(fr>0)t+=`\n[${b.lab} ${b.buy}+${b.free} 행사] 증정 ${fr}개${sh}`;return t}).join("")+discounts().filter(d=>d.off>0).map(d=>`\n[${d.cat} 할인] -${won(d.off)}`).join("");
-  return `✿ 주문서 ✿\n${ls.join("\n")}${bn}\n\n※ 첫 주문 시, 1회 연령 확인(신분증 확인)이 필요합니다.`;
+    if(fr>0)t+=`\n[${b.lab} ${b.buy}+${b.free} 행사] 증정 ${fr}개${sh}`;return t}).join("")+discounts().filter(d=>d.off>0).map(d=>`\n[${d.cat} 할인] -${won(d.off)}`).join("")+setDeals().filter(x=>x.off>0).map(x=>`\n[${x.d.lab} 할인] -${won(x.off)}`).join("");
+  return `✿ 주문서 ✿\n${ls.join("\n")}${bn}${gm}\n\n※ 첫 주문 시, 1회 연령 확인(신분증 확인)이 필요합니다.`;
 }
 function cartUI(){
   const e=Object.entries(cart);
-  if(!e.length){evDev=0;evCols=[];$("cartov").hidden=true;sync();return}
+  if(!e.length){evDev=0;evCols=[];gDev={};gCols={};$("cartov").hidden=true;sync();return}
   $("cl").innerHTML=e.map(([k,l])=>{const p=PRODUCTS[l.pi],f=p.flavors[l.fi],sub=[p.single?"":f.n,(nl(l)).replace(" · ",""),spec(p,f),won(fp(p,f))].filter(Boolean).join(" · ");
     return `<div class="ci"><span>${p.name}<br><small>${sub}</small><br><button class="del" data-cdel="${k}">삭제</button></span><span class="qty"><button data-cm="${k}">−</button><input class="qn" type="number" inputmode="numeric" min="0" value="${l.q}" data-cq="${k}" aria-label="수량"><button data-cp="${k}">+</button>${boxOf(p)?`<button class="bxs" data-cbox="${k}">+${boxOf(p).unit}</button>`:""}</span></div>`}).join("");
-  {const sub=Object.values(cart).reduce((a,l)=>a+fp(PRODUCTS[l.pi],PRODUCTS[l.pi].flavors[l.fi])*l.q,0),off=discounts().reduce((a,d)=>a+d.off,0);
+  {const sub=Object.values(cart).reduce((a,l)=>a+fp(PRODUCTS[l.pi],PRODUCTS[l.pi].flavors[l.fi])*l.q,0),off=discounts().reduce((a,d)=>a+d.off,0)+setOffTotal();
   const sh=shipInfo(),freeShip=sh.free;
   $("tot").innerHTML=(bonus().some(b=>b.cat===RELX_CAT&&RELX_EVENT_ON&&b.qx>0)?`<div class="exn">${RELX_GIFT.exNote}</div>`:"")+(off?`<div class="dc">할인 -${won(off)}</div>`:"")+"예상 합계 "+won(sub-off)+`<div class="shn">${freeShip?"무료배송":"택배비 "+won(SHIP_FEE)}${sh.hint?`<br><span class="shh">${sh.hint}</span>`:""}</div>`}
   $("bn").innerHTML=bonus().map(b=>{const r=b.q%b.buy,isR=b.cat===RELX_CAT&&RELX_EVENT_ON,d=devN(b),fr=b.n-d,alt=isR&&b.qx===0?" 또는 "+RELX_GIFT.name+" 1대":"",sh='';
@@ -450,7 +484,7 @@ function cartUI(){
       <div class="evr"><span>${RELX_GIFT.name} <small style="font-weight:500;color:var(--mu)">(최대 ${Math.min(b.nd,b.n)}대)</small></span><span class="qty"><button data-evd="-1">−</button><span>${d}대</span><button data-evd="1">+</button></span></div>
       ${Array.from({length:d},(_,k)=>`<div class="seg"><em>기기 ${k+1}</em>${RELX_GIFT.colors.map(c=>`<button data-ecol="${k}:${c}" class="${(evCols[k]||RELX_GIFT.colors[0])===c?"on":""}">${c}</button>`).join("")}</div>`).join("")}
       ${d>0?`<p>${RELX_GIFT.note}</p>`:""}</div>`:"")}).join("");
-  $("bn").innerHTML+=dealBanners();$("msg").value=msg();sync();
+  $("bn").innerHTML+=gBanners()+sBanners()+dealBanners();$("msg").value=msg();sync();
 }
 document.addEventListener("focusin",e=>{if(e.target.classList&&e.target.classList.contains("qn"))e.target.select()});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList&&e.target.classList.contains("qn"))e.target.blur()});
@@ -472,6 +506,8 @@ document.addEventListener("click",ev=>{
   if(d.cm){if(--cart[d.cm].q<=0)delete cart[d.cm];return cartUI()}
   if(t.closest&&t.closest("[data-evopen]"))return openEvent();
   if(d.evd){const b=bonus().find(x=>x.cat===RELX_CAT);if(b)evDev=Math.max(0,Math.min(evDev+(+d.evd),b.nd,b.n));return cartUI()}
+  if(d.gevd){const [k,v]=d.gevd.split(":"),x=gbonus().find(y=>y.g.key===k);if(x)gDev[k]=Math.max(0,Math.min((gDev[k]||0)+(+v),x.n));return cartUI()}
+  if(d.gcol){const [k,i,c]=d.gcol.split(":");(gCols[k]=gCols[k]||[])[+i]=c;return cartUI()}
   if(d.ecol){const [k,c]=d.ecol.split(":");evCols[+k]=c;return cartUI()}
   if(d.more){lim[d.more]=(lim[d.more]||LIMIT)+LIMIT;return render()}
   if(d.qa!==undefined){if(addQ(+d.qa)===false)return;t.textContent="담음 ✓";setTimeout(()=>{t.textContent="담기"},900);return}
@@ -481,7 +517,7 @@ const rs=()=>{for(const k in lim)delete lim[k];render()};
 $("q").oninput=rs;$("onlyin").onchange=rs;
 const openCart=()=>{if(tot()){$("cartov").hidden=false;cartUI()}};
 $("fab").onclick=openCart;$("bag").onclick=openCart;
-let clrT;$("clr").onclick=()=>{const b=$("clr");if(b.dataset.ok){clearTimeout(clrT);delete b.dataset.ok;b.textContent="전체 비우기";for(const k in cart)delete cart[k];evDev=0;evCols=[];return cartUI()}
+let clrT;$("clr").onclick=()=>{const b=$("clr");if(b.dataset.ok){clearTimeout(clrT);delete b.dataset.ok;b.textContent="전체 비우기";for(const k in cart)delete cart[k];evDev=0;evCols=[];gDev={};gCols={};return cartUI()}
   b.dataset.ok=1;b.textContent="한 번 더 누르면 모두 삭제";clrT=setTimeout(()=>{delete b.dataset.ok;b.textContent="전체 비우기"},3000)};
 $("cls").onclick=()=>$("cartov").hidden=true;
 $("ms").onclick=async()=>{const m=$("msg").value;try{await navigator.clipboard.writeText(m)}catch(e){}location.href="sms:"+PHONE.replace(/\D/g,"")+"?&body="+encodeURIComponent(m)};
@@ -541,6 +577,7 @@ function fromRows(rows){
   });
   out.forEach((p,i)=>{
     if(!p.id||out.some((o,j)=>j<i&&o.id===p.id))p.id="p"+(i+1);
+    {const m0=p.flavors.find(f=>f.ml!=null&&f.ml!=="");if(m0)p.flavors.forEach(f=>{if(f.ml==null||f.ml==="")f.ml=m0.ml})}
     const fl=p.flavors,same=k=>fl.every(f=>f[k]===fl[0][k])?fl[0][k]:undefined;
     if(fl.length===1&&!fl[0].n){const f=fl[0];delete f.price;p.s=f.s;p.max=f.max;p.ml=f.ml;p.ohm=f.ohm;delete p.flavors;return}
     fl.forEach((f,k)=>{if(!f.n)f.n="기본 "+(k+1);if(f.price===p.price)delete f.price});
