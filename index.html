@@ -83,6 +83,7 @@ section h2 span{color:var(--mu);font-weight:500;font-size:clamp(13px,2.4vw,16px)
 .qty button{width:30px;height:30px;border-radius:50%;border:0;background:var(--ph);color:var(--tx);font-size:16px;cursor:pointer}
 .qty span{min-width:30px;text-align:center}
 .tot{text-align:right;font-weight:700;font-size:18px;margin-top:14px}
+@media(max-width:640px){section h2 .ev{display:block;width:fit-content;margin:8px 0 0}}
 .ev{font-style:normal;font-size:13px;font-weight:700;background:var(--ac);color:var(--act);padding:3px 10px;border-radius:999px;vertical-align:middle;margin-left:6px;letter-spacing:0}
 .evn{margin:8px 0 0;font-size:16px;color:var(--wood);font-weight:600}
 .bn{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--ph);font-size:14px;font-weight:600}
@@ -144,6 +145,7 @@ details p{color:var(--mu);white-space:pre-line;margin:8px 0 0;line-height:1.6}
 .pop p{margin:0 0 18px;color:var(--mu);font-size:15px;line-height:1.6;white-space:pre-line}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;z-index:40;width:max-content;max-width:min(360px,90vw);text-align:center;line-height:1.5;white-space:pre-line;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .toast[hidden]{display:none}
+.hint,.shn,.notice,.note{word-break:keep-all}
 .shn{font-size:12px;font-weight:500;color:var(--mu);margin-top:4px}
 .dc{font-size:14px;color:var(--mu);font-weight:600;margin-bottom:2px}
 .img img{position:absolute;inset:0;background:var(--ph)}
@@ -186,10 +188,10 @@ details>.kv+p{margin-top:10px}
 
 <div class="ov" id="cartov" hidden><div class="sheet">
   <h3>담은 상품</h3>
-  <p style="margin:0 0 6px;font-size:14px;line-height:1.5"><b>결제는 진행되지 않아요.</b> 주문서를 보내주시면 확인 후 안내드릴게요.</p>
+  <p style="margin:0 0 6px;font-size:14px;line-height:1.5"><b>이 페이지에서는 결제가 진행되지 않습니다.</b><br>주문서를 보내주시면 확인 후 안내드리겠습니다.</p>
   <div id="cl"></div><div id="bn"></div><div class="tot" id="tot"></div>
   <textarea id="msg" readonly></textarea>
-  <p class="hint">문자 전송은 문구가 자동으로 입력됩니다.</p>
+  <p class="hint">문자 전송은 문구가 자동으로 입력됩니다.<br>그 외의 메신저는 내용 복사하기 클릭 후 주문서 내용을 보내주세요.</p>
   <div class="btns"><button class="ms" id="ms">문자로 전송하기</button><button class="cp" id="cp">내용 복사하기</button></div>
   <div class="btns"><button class="g" id="cls">계속 둘러보기</button></div>
 </div></div>
