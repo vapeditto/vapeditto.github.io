@@ -168,7 +168,8 @@ details p{color:var(--mu);white-space:pre-line;margin:8px 0 0;line-height:1.6}
 .toast[hidden]{display:none}
 .hint,.notice,.note{word-break:keep-all}
 .exn{font-size:12px;font-weight:500;color:#e5251b;margin-bottom:6px}
-.evs{font-size:12px;font-weight:400;color:var(--mu);margin:2px 0 14px}
+.evs{font-size:12.5px;font-weight:400;color:var(--mu);margin:4px 0 16px;line-height:1.65}.nicf{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 16px}.nicf button{border:1px solid var(--ln);background:none;color:var(--mu);font:inherit;font-size:13px;font-weight:600;padding:6px 13px;border-radius:99px;cursor:pointer}.nicf button.on{background:var(--act);color:var(--bg);border-color:var(--act)}
+.evs b{display:block;font-weight:600}.evs span{display:block;padding-left:2px}
 .shh{font-size:12px;font-weight:400}
 .shn{font-size:12px;font-weight:500;color:var(--mu);margin-top:3px}
 .dc{font-size:14px;color:var(--mu);font-weight:600;margin-bottom:2px}
@@ -354,6 +355,7 @@ PRODUCTS.push(
 );
 /* ============================ */
 const $=id=>document.getElementById(id),won=n=>n.toLocaleString("ko-KR")+"원";
+const NIC_CAT="일회용";let nicF=null;const nicPct=p=>{const m=(p.name.match(/\d\s*%/g)||[]).map(x=>String(parseInt(x)));return m.length?m:(/무니코틴|zero|제로/i.test(p.name)?["0"]:[])};
 let cats=[],cart={},cur=null,sel={},evDev=0,evCols=[],gDev={},gCols={};const lim={},LIMIT=12,BIG=8;
 document.title=SHOP_NAME+" · 스토어";
 $("upd").textContent=SHEET_URL?"":"마지막 재고 업데이트 "+UPDATED;
@@ -391,11 +393,11 @@ function render(){
   const q=$("q").value.trim().toLowerCase(),only=$("onlyin").checked;
   const html=cats.map((c,ci)=>{
     if(!catOn(c))return"";
-    const list=PRODUCTS.map((p,i)=>({p,i})).filter(({p})=>p.cat===c&&(!only||p.flavors.some(f=>f.s!=="없음"))&&[p.name,p.brand||"",...p.flavors.map(f=>f.n)].join(" ").toLowerCase().includes(q));
+    const list=PRODUCTS.map((p,i)=>({p,i})).filter(({p})=>p.cat===c&&(c!==NIC_CAT||nicF==null||nicPct(p).includes(nicF))&&(!only||p.flavors.some(f=>f.s!=="없음"))&&[p.name,p.brand||"",...p.flavors.map(f=>f.n)].join(" ").toLowerCase().includes(q));
     if(!list.length)return"";
     const so=SUBS[c]||[],subs=[...new Set(list.map(x=>x.p.sub||""))].sort((a,b)=>so.indexOf(a)-so.indexOf(b));
     const body=subs.length===1&&subs[0]===""?listHTML(list,"k"+ci):subs.map((s,si)=>(s?`<h3 class="subh">${s}</h3>`:"")+listHTML(list.filter(x=>(x.p.sub||"")===s),"k"+ci+"-"+si)).join("");
-    return `<section id="c-${ci}"><h2>${c}. <span>${CAT_DESC[c]||""}</span>${EVENTS[c]?'<em class="ev">'+(EVENTS[c].label||EVENTS[c].buy+'+'+EVENTS[c].free+' 행사'+(EVENTS[c].ship?' · '+EVENTS[c].ship:'')+(EVENTS[c].sub?' ('+EVENTS[c].sub+'만 해당)':''))+'</em>':''}${DEALS[c]?'<em class="ev">'+DEALS[c].label+'</em>':''}</h2>${(()=>{const gs=GROUP_EVENTS.filter(g=>g.cat===c&&list.some(x=>g.test(x.p)));return gs.length?'<div class="evs">📢 '+c+' 제품별 이벤트'+gs.map(g=>'<br>● '+g.label).join('')+'</div>':''})()}${RELX_EVENT_ON&&RELX_BANNER&&RELX_BANNER.cat===c&&EVENT.title?`<div class="evb" data-evopen="1">${EVENT.img?`<img src="${EVENT.img}" alt="" loading="lazy" onerror="this.remove()">`:""}<div><b>${RELX_BANNER.title}</b><span>${RELX_BANNER.text}</span><em>${RELX_BANNER.more} ›</em></div></div>`:""}${body}</section>`;
+    return `<section id="c-${ci}"><h2>${c}. <span>${CAT_DESC[c]||""}</span>${EVENTS[c]?'<em class="ev">'+(EVENTS[c].label||EVENTS[c].buy+'+'+EVENTS[c].free+' 행사'+(EVENTS[c].ship?' · '+EVENTS[c].ship:'')+(EVENTS[c].sub?' ('+EVENTS[c].sub+'만 해당)':''))+'</em>':''}${DEALS[c]?'<em class="ev">'+DEALS[c].label+'</em>':''}</h2>${(()=>{const gs=GROUP_EVENTS.filter(g=>g.cat===c&&PRODUCTS.some(p=>p.cat===c&&g.test(p)));return gs.length?'<div class="evs"><b>📢 '+c+' 제품별 이벤트</b>'+gs.map(g=>'<span>- '+g.label+'</span>').join('')+'</div>':''})()}${(()=>{if(c!==NIC_CAT)return'';const vs=[...new Set(PRODUCTS.filter(p=>p.cat===c).flatMap(nicPct))].sort((a,b)=>a-b);if(vs.length<2)return'';return '<div class="nicf">'+['all',...vs].map(v=>`<button data-nic="${v}" class="${(v==='all'?nicF==null:nicF===v)?'on':''}">${v==='all'?'전체':v==='0'?'무니코틴':v+'%'}</button>`).join('')+'</div>'})()}${RELX_EVENT_ON&&RELX_BANNER&&RELX_BANNER.cat===c&&EVENT.title?`<div class="evb" data-evopen="1">${EVENT.img?`<img src="${EVENT.img}" alt="" loading="lazy" onerror="this.remove()">`:""}<div><b>${RELX_BANNER.title}</b><span>${RELX_BANNER.text}</span><em>${RELX_BANNER.more} ›</em></div></div>`:""}${body}</section>`;
   }).join("");
   $("secs").innerHTML=html||`<div class="empty">검색 결과가 없어요.</div>`;sync();
 }
@@ -510,6 +512,7 @@ document.addEventListener("click",ev=>{
   if(d.cm){if(--cart[d.cm].q<=0)delete cart[d.cm];return cartUI()}
   if(t.closest&&t.closest("[data-evopen]"))return openEvent();
   if(d.evd){const b=bonus().find(x=>x.cat===RELX_CAT);if(b)evDev=Math.max(0,Math.min(evDev+(+d.evd),b.nd,b.n));return cartUI()}
+  if(d.nic!==undefined){nicF=d.nic==="all"?null:d.nic;render();return}
   if(d.gevd){const [k,v]=d.gevd.split(":"),x=gbonus().find(y=>y.g.key===k);if(x)gDev[k]=Math.max(0,Math.min((gDev[k]||0)+(+v),x.n));return cartUI()}
   if(d.gcol){const [k,i,c]=d.gcol.split(":");(gCols[k]=gCols[k]||[])[+i]=c;return cartUI()}
   if(d.ecol){const [k,c]=d.ecol.split(":");evCols[+k]=c;return cartUI()}
