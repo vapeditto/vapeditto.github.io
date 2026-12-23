@@ -168,6 +168,7 @@ details p{color:var(--mu);white-space:pre-line;margin:8px 0 0;line-height:1.6}
 .toast[hidden]{display:none}
 .hint,.notice,.note{word-break:keep-all}
 .exn{font-size:12px;font-weight:500;color:#e5251b;margin-bottom:6px}
+.evs{font-size:12px;font-weight:400;color:var(--mu);margin:2px 0 14px}
 .shh{font-size:12px;font-weight:400}
 .shn{font-size:12px;font-weight:500;color:var(--mu);margin-top:3px}
 .dc{font-size:14px;color:var(--mu);font-weight:600;margin-bottom:2px}
@@ -239,7 +240,7 @@ const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQC7upltBm7jQ
 const PHONE = "010-6463-1103";                                      // 문자 문의를 받을 매장 번호
 const UPDATED = "2026-12-18";
 // 행사: 카테고리별 N개 구매 시 M개 증정 (행사 없는 카테고리는 지우면 돼요)
-const EVENTS = {"일회용":{buy:10, free:1}, "RELX Pod Pro2":{buy:10, free:1, ship:"무료배송", sub:"팟", short:"RELX 팟", label:"팟 10개 이상 구매 시 10+1, 무료배송"}};
+const EVENTS = {"일회용":{buy:10, free:1, label:"10+1"}, "RELX Pod Pro2":{buy:10, free:1, ship:"무료배송", sub:"팟", short:"RELX 팟", label:"팟 10개 이상 구매 시 10+1, 무료배송"}};
 // 금액 할인: 카테고리별로 N개 담으면 할인 (큰 구간부터 자동 계산, 여러 제품을 섞어도 합산)
 // 액상: 3병 10,000원 / 2병 5,000원 할인. 예) 3병=1만원, 5병=1만원+5천원, 6병=2만원
 const DEALS = {"액상":{unit:"병",label:"2병 5천원 · 3병 1만원 할인",tiers:[{buy:3,off:10000},{buy:2,off:5000}]}};
@@ -273,7 +274,7 @@ const GROUP_EVENTS = [
   lab:"버블몬 팟", buy:4, free:1, giftName:"그래피티 II 기기",
   colors:["파스텔 블루","그린","핑크","옐로우","블랙"],
   note:"원하시는 색상으로 제공해 드리지만, 현재 재고 상황에 따라 랜덤으로 제공될 수 있어요.",
-  label:"버블몬 팟 4+1 (팟 또는 기기 증정)"}];
+  label:"버블몬 그래피티 팟 4+1 (팟 또는 기기)"}];
 // 기기+팟 세트 할인 (위베이프 초특가딜): 기기 1대에 팟 1~3개를 같이 담으면 할인. 팟 4개 단위는 위의 4+1 증정으로 처리돼요.
 // on:false 로 바꾸면 행사가 꺼져요.
 const SET_DEALS = [
@@ -391,7 +392,7 @@ function render(){
     if(!list.length)return"";
     const so=SUBS[c]||[],subs=[...new Set(list.map(x=>x.p.sub||""))].sort((a,b)=>so.indexOf(a)-so.indexOf(b));
     const body=subs.length===1&&subs[0]===""?listHTML(list,"k"+ci):subs.map((s,si)=>(s?`<h3 class="subh">${s}</h3>`:"")+listHTML(list.filter(x=>(x.p.sub||"")===s),"k"+ci+"-"+si)).join("");
-    return `<section id="c-${ci}"><h2>${c}. <span>${CAT_DESC[c]||""}</span>${EVENTS[c]?'<em class="ev">'+(EVENTS[c].label||EVENTS[c].buy+'+'+EVENTS[c].free+' 행사'+(EVENTS[c].ship?' · '+EVENTS[c].ship:'')+(EVENTS[c].sub?' ('+EVENTS[c].sub+'만 해당)':''))+'</em>':''}${DEALS[c]?'<em class="ev">'+DEALS[c].label+'</em>':''}${GROUP_EVENTS.filter(g=>g.cat===c&&list.some(x=>g.test(x.p))).map(g=>'<em class="ev">'+g.label+'</em>').join('')}${SET_DEALS.filter(d=>d.on&&d.cat===c&&list.some(x=>d.dev(x.p))).map(d=>'<em class="ev">그래피티 '+d.label+'</em>').join('')}</h2>${RELX_EVENT_ON&&RELX_BANNER&&RELX_BANNER.cat===c&&EVENT.title?`<div class="evb" data-evopen="1">${EVENT.img?`<img src="${EVENT.img}" alt="" loading="lazy" onerror="this.remove()">`:""}<div><b>${RELX_BANNER.title}</b><span>${RELX_BANNER.text}</span><em>${RELX_BANNER.more} ›</em></div></div>`:""}${body}</section>`;
+    return `<section id="c-${ci}"><h2>${c}. <span>${CAT_DESC[c]||""}</span>${EVENTS[c]?'<em class="ev">'+(EVENTS[c].label||EVENTS[c].buy+'+'+EVENTS[c].free+' 행사'+(EVENTS[c].ship?' · '+EVENTS[c].ship:'')+(EVENTS[c].sub?' ('+EVENTS[c].sub+'만 해당)':''))+'</em>':''}${DEALS[c]?'<em class="ev">'+DEALS[c].label+'</em>':''}</h2>${GROUP_EVENTS.filter(g=>g.cat===c&&list.some(x=>g.test(x.p))).map(g=>'<div class="evs">'+g.label+'</div>').join('')}${RELX_EVENT_ON&&RELX_BANNER&&RELX_BANNER.cat===c&&EVENT.title?`<div class="evb" data-evopen="1">${EVENT.img?`<img src="${EVENT.img}" alt="" loading="lazy" onerror="this.remove()">`:""}<div><b>${RELX_BANNER.title}</b><span>${RELX_BANNER.text}</span><em>${RELX_BANNER.more} ›</em></div></div>`:""}${body}</section>`;
   }).join("");
   $("secs").innerHTML=html||`<div class="empty">검색 결과가 없어요.</div>`;sync();
 }
