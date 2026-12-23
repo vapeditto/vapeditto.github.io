@@ -168,6 +168,7 @@ details p{color:var(--mu);white-space:pre-line;margin:8px 0 0;line-height:1.6}
 .toast[hidden]{display:none}
 .hint,.notice,.note{word-break:keep-all}
 .exn{font-size:12px;font-weight:500;color:#e5251b;margin-bottom:6px}
+.shh{font-size:12px;font-weight:400}
 .shn{font-size:12px;font-weight:500;color:var(--mu);margin-top:3px}
 .dc{font-size:14px;color:var(--mu);font-weight:600;margin-bottom:2px}
 .img img{position:absolute;inset:0;background:var(--ph)}
@@ -252,6 +253,20 @@ const RELX_BANNER = {cat:"RELX Pod Pro2", title:"릴렉스 팟 10개 구매 시"
 const RELX_EVENT_ON = true;
 // 이벤트가 끝난 뒤 예전 이벤트 링크(?event)로 들어온 손님에게 보여줄 안내 (필요 없으면 title 을 "" 로)
 const EVENT_END = {title:"이벤트가 종료되었어요", text:"릴렉스 기기 증정 이벤트가 종료되었습니다.\n기존 10+1 혜택은 그대로 진행돼요.", btn:"확인"};
+// 카테고리별 무료배송 조건 (하나라도 충족하면 장바구니 전체 무료배송)
+function shipInfo(){
+  const c={};let ent=0,entAll=0;
+  for(const l of Object.values(cart)){const p=PRODUCTS[l.pi],k=p.cat+(p.cat==="RELX Pod Pro2"?"|"+(p.sub==="디바이스"?"d":"p"):"");
+    c[k]=(c[k]||0)+l.q;if(p.cat==="엔드퍼프"){entAll+=l.q;if(p.sub!=="소모품")ent+=l.q}}
+  const q=k=>c[k]||0,need=[];let free=false;
+  const chk=(n,min,lab)=>{if(n>=min)free=true;else if(n>0)need.push([min-n,lab])};
+  chk(q("일회용"),3,"일회용");chk(q("액상"),1,"액상");chk(q("기기"),1,"기기");
+  chk(q("RELX Pod Pro2|p"),10,"RELX 팟");if(q("RELX Pod Pro2|d")>0)free=true;
+  chk(q("니코틴 파우치"),3,"니코틴 파우치");if(ent>0)free=true;
+  need.sort((a,b)=>a[0]-b[0]);
+  let hint="";
+  if(!free){if(need.length)hint=`${need[0][1]} ${need[0][0]}개 더 담으면 무료배송`;else if(entAll>0)hint="엔드퍼프 액상·스타터킷과 함께 담으면 무료배송"}
+  return{free,hint}}
 const SHIP_FEE = 3500;   // 택배비 (RELX 팟 10개 이상이면 무료배송으로 표시)
 const RELX_CAT = "RELX Pod Pro2";
 // 한 줄(한 맛)당 담을 수 있는 최대 수량 (기본 9개, RELX Pod Pro2 는 99개)
@@ -427,8 +442,8 @@ function cartUI(){
   $("cl").innerHTML=e.map(([k,l])=>{const p=PRODUCTS[l.pi],f=p.flavors[l.fi],sub=[p.single?"":f.n,(nl(l)).replace(" · ",""),spec(p,f),won(fp(p,f))].filter(Boolean).join(" · ");
     return `<div class="ci"><span>${p.name}<br><small>${sub}</small><br><button class="del" data-cdel="${k}">삭제</button></span><span class="qty"><button data-cm="${k}">−</button><input class="qn" type="number" inputmode="numeric" min="0" value="${l.q}" data-cq="${k}" aria-label="수량"><button data-cp="${k}">+</button>${boxOf(p)?`<button class="bxs" data-cbox="${k}">+${boxOf(p).unit}</button>`:""}</span></div>`}).join("");
   {const sub=Object.values(cart).reduce((a,l)=>a+fp(PRODUCTS[l.pi],PRODUCTS[l.pi].flavors[l.fi])*l.q,0),off=discounts().reduce((a,d)=>a+d.off,0);
-  const rb=bonus().find(b=>b.cat===RELX_CAT&&b.ship),freeShip=!!rb&&rb.q>=rb.buy;
-  $("tot").innerHTML=(bonus().some(b=>b.cat===RELX_CAT&&RELX_EVENT_ON&&b.qx>0)?`<div class="exn">${RELX_GIFT.exNote}</div>`:"")+(off?`<div class="dc">할인 -${won(off)}</div>`:"")+"예상 합계 "+won(sub-off)+`<div class="shn">${freeShip?"무료배송":"택배비 "+won(SHIP_FEE)}</div>`}
+  const sh=shipInfo(),freeShip=sh.free;
+  $("tot").innerHTML=(bonus().some(b=>b.cat===RELX_CAT&&RELX_EVENT_ON&&b.qx>0)?`<div class="exn">${RELX_GIFT.exNote}</div>`:"")+(off?`<div class="dc">할인 -${won(off)}</div>`:"")+"예상 합계 "+won(sub-off)+`<div class="shn">${freeShip?"무료배송":"택배비 "+won(SHIP_FEE)}${sh.hint?`<br><span class="shh">${sh.hint}</span>`:""}</div>`}
   $("bn").innerHTML=bonus().map(b=>{const r=b.q%b.buy,isR=b.cat===RELX_CAT&&RELX_EVENT_ON,d=devN(b),fr=b.n-d,alt=isR&&b.qx===0?" 또는 "+RELX_GIFT.name+" 1대":"",sh='';
     let ok="";if(b.n>0)ok=d>0?`<div class="bn ok">${b.lab} ${b.buy}개 이상! ${RELX_GIFT.name} ${d}대${fr>0?" + 팟 "+fr+"개":""} 증정${sh}</div>`:`${b.cat===RELX_CAT?`<div class="bn ok">RELX팟 ${b.buy}+${b.free} 적용! 팟 ${b.n}개 증정</div>`:`<div class="bn ok">${b.lab} ${b.buy}+${b.free} 행사 적용! ${b.n}개 증정${sh}</div>`}`;
     return ok+(r?`<div class="bn">${b.lab} ${b.buy-r}개 더 담으면 ${b.free}개${alt} 증정${sh} (${b.buy}+${b.free} 행사)</div>`:"")+(b.n>0&&isR&&b.nd>0?`<div class="evc"><b>기기 증정을 원하시면 선택해 주세요</b>
