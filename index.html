@@ -131,6 +131,17 @@ details p{color:var(--mu);white-space:pre-line;margin:8px 0 0;line-height:1.6}
 .more{display:block;margin:6px auto 18px;border:0;background:var(--card);color:var(--tx);padding:12px 28px;border-radius:999px;font-weight:600;font-size:15px;cursor:pointer}
 .notice{margin:8px 0 0;font-size:13px;line-height:1.5;color:var(--mu)}.notice b{color:var(--tx);font-weight:600;white-space:nowrap}
 .store{margin-top:36px;padding:22px 0 8px;border-top:1px solid var(--ln);font-size:12.5px;line-height:1.7;color:var(--mu)}.store b{display:block;color:var(--tx);font-size:14px;margin-bottom:4px}.store p{margin:0}.store a{color:inherit;text-decoration:none}.store .age{margin-top:8px}
+/* 담은 상품 화면 정리 */
+.intro{margin:0 0 8px;line-height:1.5}.intro b{display:block;font-size:16px}.intro span{display:block;font-size:13px;color:var(--mu);margin-top:2px}
+.ord{margin-top:14px}.ord summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--wood);padding:6px 0;list-style:none}.ord summary::-webkit-details-marker{display:none}.ord summary::after{content:" ▾"}.ord[open] summary::after{content:" ▴"}
+.ord textarea{margin-top:6px}
+.bn{margin-top:8px;padding:2px 0;background:none;font-size:13px;font-weight:500;color:var(--mu);line-height:1.5}
+.bn.ok{background:rgba(47,125,50,.13);color:var(--ok);padding:11px 13px;border-radius:12px;font-size:14px;font-weight:700}
+.evc{background:none;border:1.5px solid var(--ln);padding:12px}
+.evc .seg button{border:1.5px solid var(--ln);background:var(--card)}.evc .seg button.on{border-color:var(--tx)}
+.ci{font-size:16px}.ci .qty button{width:38px;height:38px;font-size:19px}.ci .qty input.qn{font-size:18px;width:48px}.ci .qty .bxs{height:38px;border-radius:19px;font-size:13px}
+.sheet .btns button{font-size:16px;padding:16px 10px}
+.hint{font-size:13px;line-height:1.55;margin-top:12px}
 .subh{font-size:20px;font-weight:700;margin:28px 0 0;letter-spacing:-.4px}
 .chips{display:flex;gap:4px;flex-wrap:wrap}
 .chips button{flex:1;min-width:34px;padding:6px 0;border:0;border-radius:9px;background:var(--ph);color:var(--tx);font-size:12px;font-weight:700;cursor:pointer}
@@ -196,9 +207,9 @@ details>.kv+p{margin-top:10px}
 
 <div class="ov" id="cartov" hidden><div class="sheet">
   <h3>담은 상품</h3>
-  <p style="margin:0 0 6px;font-size:14px;line-height:1.5"><b>이 페이지에서는 결제가 진행되지 않습니다.</b><br>주문서를 보내주시면 확인 후 안내드리겠습니다.</p>
+  <p class="intro"><b>이 페이지에서는 결제가 진행되지 않습니다.</b><span>주문서를 보내주시면 확인 후 안내드리겠습니다.</span></p>
   <div id="cl"></div><div id="bn"></div><div class="tot" id="tot"></div>
-  <textarea id="msg" readonly></textarea>
+  <details class="ord"><summary>주문서 내용 보기</summary><textarea id="msg" readonly></textarea></details>
   <p class="hint">문자 전송은 문구가 자동으로 입력됩니다.<br>그 외의 메신저는 내용 복사하기 클릭 후 주문서 내용을 보내주세요.</p>
   <div class="btns"><button class="ms" id="ms">문자로 전송하기</button><button class="cp" id="cp">내용 복사하기</button></div>
   <div class="btns"><button class="g" id="cls">계속 둘러보기</button></div>
@@ -417,7 +428,6 @@ function cartUI(){
     let ok="";if(b.n>0)ok=d>0?`<div class="bn ok">${b.lab} ${b.buy}개 이상! ${RELX_GIFT.name} ${d}대${fr>0?" + 팟 "+fr+"개":""} 증정${sh}</div>`:`<div class="bn ok">${b.lab} ${b.buy}+${b.free} 행사 적용! ${b.n}개 증정${sh}</div>`;
     return ok+(r?`<div class="bn">${b.lab} ${b.buy-r}개 더 담으면 ${b.free}개${alt} 증정${sh} (${b.buy}+${b.free} 행사)</div>`:"")+(b.n>0&&isR&&b.nd>0?`<div class="evc"><b>혜택을 나눠서 고를 수 있어요 (총 ${b.n}번)</b>
       <div class="evr"><span>${RELX_GIFT.name}</span><span class="qty"><button data-evd="-1">−</button><span>${d}대</span><button data-evd="1">+</button></span></div>
-      <div class="evr"><span>10+1 (팟 증정)</span><span><b>${fr}개</b></span></div>
       ${Array.from({length:d},(_,k)=>`<div class="seg"><em>기기 ${k+1}</em>${RELX_GIFT.colors.map(c=>`<button data-ecol="${k}:${c}" class="${(evCols[k]||RELX_GIFT.colors[0])===c?"on":""}">${c}</button>`).join("")}</div>`).join("")}
       ${d>0?`<p>${RELX_GIFT.note}</p>`:""}</div>`:"")}).join("");
   $("bn").innerHTML+=dealBanners();$("msg").value=msg();sync();
