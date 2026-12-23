@@ -428,9 +428,9 @@ function cartUI(){
   const rb=bonus().find(b=>b.cat===RELX_CAT&&b.ship),freeShip=!!rb&&rb.q>=rb.buy;
   $("tot").innerHTML=(bonus().some(b=>b.cat===RELX_CAT&&RELX_EVENT_ON&&b.qx>0)?`<div class="exn">${RELX_GIFT.exNote}</div>`:"")+(off?`<div class="dc">할인 -${won(off)}</div>`:"")+"예상 합계 "+won(sub-off)+`<div class="shn">${freeShip?"무료배송":"택배비 "+won(SHIP_FEE)}</div>`}
   $("bn").innerHTML=bonus().map(b=>{const r=b.q%b.buy,isR=b.cat===RELX_CAT&&RELX_EVENT_ON,d=devN(b),fr=b.n-d,alt=isR&&b.qx===0?" 또는 "+RELX_GIFT.name+" 1대":"",sh='';
-    let ok="";if(b.n>0)ok=d>0?`<div class="bn ok">${b.lab} ${b.buy}개 이상! ${RELX_GIFT.name} ${d}대${fr>0?" + 팟 "+fr+"개":""} 증정${sh}</div>`:`<div class="bn ok">${b.lab} ${b.buy}+${b.free} 행사 적용! ${b.n}개 증정${sh}</div>`;
-    return ok+(r?`<div class="bn">${b.lab} ${b.buy-r}개 더 담으면 ${b.free}개${alt} 증정${sh} (${b.buy}+${b.free} 행사)</div>`:"")+(b.n>0&&isR&&b.nd>0?`<div class="evc"><b>혜택을 나눠서 고를 수 있어요 (총 ${b.n}번)</b>
-      <div class="evr"><span>${RELX_GIFT.name}</span><span class="qty"><button data-evd="-1">−</button><span>${d}대</span><button data-evd="1">+</button></span></div>
+    let ok="";if(b.n>0)ok=d>0?`<div class="bn ok">${b.lab} ${b.buy}개 이상! ${RELX_GIFT.name} ${d}대${fr>0?" + 팟 "+fr+"개":""} 증정${sh}</div>`:`${b.cat===RELX_CAT?`<div class="bn ok">RELX팟 ${b.buy}+${b.free} 적용! 팟 ${b.n}개 증정</div>`:`<div class="bn ok">${b.lab} ${b.buy}+${b.free} 행사 적용! ${b.n}개 증정${sh}</div>`}`;
+    return ok+(r?`<div class="bn">${b.lab} ${b.buy-r}개 더 담으면 ${b.free}개${alt} 증정${sh} (${b.buy}+${b.free} 행사)</div>`:"")+(b.n>0&&isR&&b.nd>0?`<div class="evc"><b>기기 증정을 원하시면 선택해 주세요</b>
+      <div class="evr"><span>${RELX_GIFT.name} <small style="font-weight:500;color:var(--mu)">(최대 ${Math.min(b.nd,b.n)}대)</small></span><span class="qty"><button data-evd="-1">−</button><span>${d}대</span><button data-evd="1">+</button></span></div>
       ${Array.from({length:d},(_,k)=>`<div class="seg"><em>기기 ${k+1}</em>${RELX_GIFT.colors.map(c=>`<button data-ecol="${k}:${c}" class="${(evCols[k]||RELX_GIFT.colors[0])===c?"on":""}">${c}</button>`).join("")}</div>`).join("")}
       ${d>0?`<p>${RELX_GIFT.note}</p>`:""}</div>`:"")}).join("");
   $("bn").innerHTML+=dealBanners();$("msg").value=msg();sync();
