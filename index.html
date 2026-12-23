@@ -277,11 +277,14 @@ function prep(){
   PRODUCTS.forEach(p=>{p.opt=p.opt||"맛";p.usage=p.usage||"";p.usageImg=p.usageImg||[];p.info=p.info||"";p.infoImg=p.infoImg||[];
     if(!p.flavors||!p.flavors.length){p.single=true;p.flavors=[{n:p.name,img:"",s:p.s||"있음",max:p.max}]}});
   cats=[...Object.keys(CAT_DESC),...new Set(PRODUCTS.map(p=>p.cat))].filter((c,i,a)=>a.indexOf(c)===i&&PRODUCTS.some(p=>p.cat===c));
-  $("quick").innerHTML=cats.map((c,ci)=>`<a href="#c-${ci}">${c}${EVENTS[c]?' <em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+'</em>':''}${DEALS[c]?' <em class="ev">할인</em>':''}</a>`).join("");
+  if(CATQ&&!cats.some(catOn))CATQ="";
+  $("quick").innerHTML=(CATQ?'<a href="'+location.pathname+'" style="background:var(--ac);color:var(--act);font-weight:700">전체 보기</a>':"")+cats.map((c,ci)=>!catOn(c)?"":`<a href="#c-${ci}">${c}${EVENTS[c]?' <em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+'</em>':''}${DEALS[c]?' <em class="ev">할인</em>':''}</a>`).join("");
 }
 const fp=(p,f)=>f&&f.price!=null?f.price:p.price;
 const prs=p=>p.flavors.map(f=>fp(p,f)),pmin=p=>Math.min(...prs(p)),pmax=p=>Math.max(...prs(p));
 const prTxt=p=>pmin(p)===pmax(p)?won(p.price):won(pmin(p))+"~";
+let CATQ=(()=>{try{return (new URLSearchParams(location.search).get("cat")||"").trim().toLowerCase()}catch(e){return ""}})();
+const catOn=c=>!CATQ||c.toLowerCase().replace(/\s/g,"").includes(CATQ.replace(/\s/g,""));
 const isNew=p=>(p.tag||"").trim().toUpperCase()==="NEW";
 const dot=s=>s==="없음"?["no","재고 없음"]:s==="소량"?["lo","소량 남음"]:["ok","재고 있음"];
 const ph=(src,n,x="")=>`<div class="img"><i>${n.trim().charAt(0)}</i>${src?`<img src="${src}" alt="${n}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}${x}</div>`;
@@ -303,6 +306,7 @@ function listHTML(list,key){
 function render(){
   const q=$("q").value.trim().toLowerCase(),only=$("onlyin").checked;
   const html=cats.map((c,ci)=>{
+    if(!catOn(c))return"";
     const list=PRODUCTS.map((p,i)=>({p,i})).filter(({p})=>p.cat===c&&(!only||p.flavors.some(f=>f.s!=="없음"))&&[p.name,p.brand||"",...p.flavors.map(f=>f.n)].join(" ").toLowerCase().includes(q));
     if(!list.length)return"";
     const so=SUBS[c]||[],subs=[...new Set(list.map(x=>x.p.sub||""))].sort((a,b)=>so.indexOf(a)-so.indexOf(b));
