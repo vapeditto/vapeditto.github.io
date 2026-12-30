@@ -168,7 +168,7 @@ details p{color:var(--mu);white-space:pre-line;margin:8px 0 0;line-height:1.6}
 .toast[hidden]{display:none}
 .hint,.notice,.note{word-break:keep-all}
 .exn{font-size:12px;font-weight:500;color:#e5251b;margin-bottom:6px}
-.evs{font-size:12.5px;font-weight:400;color:var(--mu);margin:4px 0 16px;line-height:1.65}.nicf{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 16px}.nicf button{border:1px solid var(--ln);background:none;color:var(--mu);font:inherit;font-size:13px;font-weight:600;padding:6px 13px;border-radius:99px;cursor:pointer}.nicf button.on{background:var(--act);color:var(--bg);border-color:var(--act)}
+.evs{font-size:12.5px;font-weight:400;color:var(--mu);margin:4px 0 16px;line-height:1.65}.nicf{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 16px}.nicf button{border:1px solid var(--ln);background:none;color:var(--mu);font:inherit;font-size:13px;font-weight:600;padding:6px 13px;border-radius:99px;cursor:pointer}.lqb{display:flex;gap:8px;margin:12px 0 4px}.lqp{position:relative;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px 0 16px;border-radius:99px;background:var(--card);color:var(--tx);font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}.lqp:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg);opacity:.55}.lqp.on{background:var(--act);color:var(--bg)}.lqp select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none;border:0}.lqp:focus-within{outline:2px solid var(--ac);outline-offset:2px}.lqp select option{color:#222;background:#fff}.lqp select option:disabled{color:#aaa}@media(max-width:360px){.lqb{gap:5px}.lqp{padding:0 10px 0 12px;font-size:13px;gap:5px}}.lqs{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;color:var(--mu);margin-top:10px}.lqs button{flex:none;border:0;background:none;color:var(--wood);font:inherit;font-weight:700;cursor:pointer;padding:6px 0}.lqs.in{background:var(--ph);border-radius:12px;padding:6px 13px;margin:0 0 12px}.lqm{font-size:13px;color:var(--mu);line-height:1.45;margin:4px 0 6px}.lqe{padding:34px 10px}.nicf button.on{background:var(--act);color:var(--bg);border-color:var(--act)}
 .evs b{display:block;font-weight:600}.evs span{display:block;padding-left:2px}
 .shh{font-size:12px;font-weight:400}
 .shn{font-size:12px;font-weight:500;color:var(--mu);margin-top:3px}
@@ -353,15 +353,47 @@ PRODUCTS.push(
  L("브랜드 B","샘플 자몽",22000,60,"없음"),
  L("브랜드 C","샘플 청포도",16000,30,"있음")
 );
+// ===== 액상 골라보기 (멘솔 / 맛 / 니코틴) =====
+// 시트에 "멘솔", "맛분류", "니코틴" 칸을 만들고 맛마다 적으면 그 값이 먼저 적용돼요.
+//   멘솔: 있음 / 없음   맛분류: 과일, 디저트·음료, 차·티, 연초, 연초 디저트, 퓨어멘솔   니코틴: 있음 / 없음
+// 시트에 안 적은 맛은 아래 기본값을 써요. (제품명에 key 글자가 들어 있으면 적용, only 는 그 맛만 다르게)
+// 여기에도 없는 값은 "확인 전"이라서, 그 조건을 고르면 목록에서 빠져요.
+const LIQ_CAT="액상", LIQ_TASTES=["과일","디저트·음료","차·티","연초","연초 디저트","퓨어멘솔"];
+const LIQ_BASE=[
+ {key:"펀치밤",taste:"과일",menthol:"있음",nicotine:"있음",only:{"요거트":{taste:"디저트·음료"}}},
+ {key:"메가킥",taste:"과일",menthol:"있음",nicotine:"있음",only:{"소다":{taste:"디저트·음료"}}},
+ {key:"메가엣지",taste:"과일",menthol:"있음",nicotine:"있음"},
+ {key:"노멘",taste:"과일",menthol:"없음",nicotine:"있음"},
+ {key:"만랩",taste:"디저트·음료",menthol:"있음",nicotine:"있음",only:{"콘치즈":{menthol:"없음"}}},
+ {key:"스팩",taste:"과일",menthol:"있음",nicotine:"있음",only:{"스노우플라워":{taste:"퓨어멘솔"},"페퍼민트":{taste:"차·티"}}},
+ {key:"와카",taste:"과일",menthol:"있음",nicotine:"있음"}
+];
 /* ============================ */
 const $=id=>document.getElementById(id),won=n=>n.toLocaleString("ko-KR")+"원";
 const NIC_CAT="일회용";let nicF=null;const nicPct=p=>{const m=(p.name.match(/\d\s*%/g)||[]).map(x=>String(parseInt(x)));return m.length?m:(/무니코틴|zero|제로/i.test(p.name)?["0"]:[])};
+const LQ=[["menthol","멘솔",["있음","없음"]],["taste","맛",LIQ_TASTES],["nicotine","니코틴",["있음","없음"]]];
+let lqF={},lqAll=false;
+const lqYN=s=>/없|제로|무|^\s*(x|no|zero|0)\s*$/i.test(s||"")?"없음":/있|유|^\s*(o|yes)\s*$/i.test(s||"")?"있음":"";
+const lqTaste=s=>(s||"").split(/[,\n]/).map(x=>/연초/.test(x)?(/디저트/.test(x)?"연초 디저트":"연초"):/디저트|음료/.test(x)?"디저트·음료":/차|티/.test(x)?"차·티":/멘솔|민트/.test(x)?"퓨어멘솔":/과일/.test(x)?"과일":"").filter(Boolean);
+const lqOn=()=>Object.keys(lqF).length>0;
+const lqHit=(f,F=lqF)=>Object.keys(F).every(k=>(f.lq[k]||[]).includes(F[k]));
+function lqPrep(p){if(p.cat!==LIQ_CAT)return;const sq=s=>(s||"").replace(/\s/g,""),b=LIQ_BASE.find(x=>sq(p.name).includes(sq(x.key)))||{};
+  p.flavors.forEach(f=>{const o=Object.assign({},b,...Object.entries(b.only||{}).filter(([k])=>sq(f.n).includes(sq(k))).map(x=>x[1])),raw=f.raw||p.raw||{};
+    const t=lqTaste(raw.taste),yn=k=>[lqYN(raw[k])||o[k]].filter(Boolean);
+    f.lq={menthol:yn("menthol"),nicotine:yn("nicotine"),taste:t.length?t:[o.taste].filter(Boolean)}})}
+// 한 줄짜리 필터: 누르면 고를 수 있는 값이 펼쳐져요. 해당 액상이 없는 값은 안 나와요
+function lqBar(list,only){const all=PRODUCTS.filter(p=>p.cat===LIQ_CAT).flatMap(p=>p.flavors);
+  const sel=LQ.map(([k,t,vs])=>{const has=vs.filter(v=>all.some(f=>f.lq[k].includes(v)));if(!has.length)return"";const c=lqF[k];
+    return `<label class="lqp${c?" on":""}"><span>${c?(k==="taste"?c:t+" "+c):t}</span><select data-lq="${k}" aria-label="${t} 고르기"><option value="">${t} 전체</option>${has.map(v=>{const n=all.filter(f=>lqHit(f,{...lqF,[k]:v})).length;return `<option value="${v}"${c===v?" selected":""}${n||c===v?"":" disabled"}>${v}</option>`}).join("")}</select></label>`}).join("");
+  if(!sel)return"";
+  return `<div class="lqb">${sel}</div>${lqOn()?`<div class="lqs"><span>${list.length?list.flatMap(x=>x.p.flavors).filter(f=>lqHit(f)&&(!only||f.s!=="없음")).length+"가지 맛을 찾았어요":""}</span><button data-lqreset="1">초기화</button></div>`:""}`}
 let cats=[],cart={},cur=null,sel={},evDev=0,evCols=[],gDev={},gCols={};const lim={},LIMIT=12,BIG=8;
 document.title=SHOP_NAME+" · 스토어";
 $("upd").textContent=SHEET_URL?"":"마지막 재고 업데이트 "+UPDATED;
 function prep(){
   PRODUCTS.forEach(p=>{p.opt=p.opt||"맛";p.usage=p.usage||"";p.usageImg=p.usageImg||[];p.info=p.info||"";p.infoImg=p.infoImg||[];
-    if(!p.flavors||!p.flavors.length){p.single=true;p.flavors=[{n:p.name,img:"",s:p.s||"있음",max:p.max}]}});
+    if(!p.flavors||!p.flavors.length){p.single=true;p.flavors=[{n:p.name,img:"",s:p.s||"있음",max:p.max}]}
+    lqPrep(p)});
   cats=[...Object.keys(CAT_DESC),...new Set(PRODUCTS.map(p=>p.cat))].filter((c,i,a)=>a.indexOf(c)===i&&PRODUCTS.some(p=>p.cat===c));
   if(CATQ&&!cats.some(catOn))CATQ="";
   $("quick").innerHTML=(CATQ?'<a href="'+location.pathname+'" style="background:var(--ac);color:var(--act);font-weight:700">전체 보기</a>':"")+cats.map((c,ci)=>!catOn(c)?"":`<a href="#c-${ci}">${c}${EVENTS[c]?' <em class="ev">'+EVENTS[c].buy+'+'+EVENTS[c].free+'</em>':''}${DEALS[c]?' <em class="ev">할인</em>':''}</a>`).join("");
@@ -380,6 +412,9 @@ const nl=l=>l.nic!=null?" · 니코틴 "+l.nic+"%":"";
 const nicOf=()=>null;
 function sync(){const n=tot();$("fab").hidden=!n||cur!==null;$("fab").textContent="담은 상품 "+n+"개 · 주문서 보내기";$("cnt").textContent=n;$("cnt").classList.toggle("on",n>0)}
 function cardHTML(p,i){
+  if(p.cat===LIQ_CAT&&lqOn()&&!p.single){const m=p.flavors.filter(f=>lqHit(f)),k=m.filter(f=>f.s!=="없음").length,o=!k;
+    return `<div class="card ${o?"out":""}" data-p="${i}">${ph(p.img,p.name,o?'<span class="tag out">품절</span>':"")}<div class="ct">${p.brand||""}</div><div class="nm">${p.name}</div><div class="lqm">${m.slice(0,3).map(f=>f.n).join(", ")}${m.length>3?` 외 ${m.length-3}종`:""}</div>
+  <div class="st ${o?"no":"ok"}">${o?"재고 없음":p.opt+" "+k+"종 재고 있음"}</div><div class="buy"><span class="pr">${prTxt(p)}</span><button class="add" data-p="${i}">${o?"자세히":p.opt+" 고르기"}</button></div></div>`}
   const a=p.flavors.filter(f=>f.s!=="없음").length,out=!a,tg=out?'<span class="tag out">품절</span>':p.tag?`<span class="tag${isNew(p)?" new":""}">${p.tag}</span>`:"";
   if(p.single){const [c,t]=dot(p.flavors[0].s);
     return `<div class="card ${out?"out":""}" data-p="${i}">${ph(p.img,p.name,tg)}<div class="ct">${p.brand||""}</div><div class="nm">${p.name}</div>${p.desc?`<div class="dsc">${p.desc}</div>`:""}<div class="fl">${spec(p)}</div>
@@ -393,11 +428,12 @@ function render(){
   const q=$("q").value.trim().toLowerCase(),only=$("onlyin").checked;
   const html=cats.map((c,ci)=>{
     if(!catOn(c))return"";
-    const list=PRODUCTS.map((p,i)=>({p,i})).filter(({p})=>p.cat===c&&(c!==NIC_CAT||nicF==null||nicPct(p).includes(nicF))&&(!only||p.flavors.some(f=>f.s!=="없음"))&&[p.name,p.brand||"",...p.flavors.map(f=>f.n)].join(" ").toLowerCase().includes(q));
-    if(!list.length)return"";
+    const list=PRODUCTS.map((p,i)=>({p,i})).filter(({p})=>p.cat===c&&(c!==NIC_CAT||nicF==null||nicPct(p).includes(nicF))&&(c===LIQ_CAT&&lqOn()?p.flavors.some(f=>lqHit(f)&&(!only||f.s!=="없음")):!only||p.flavors.some(f=>f.s!=="없음"))&&[p.name,p.brand||"",...p.flavors.map(f=>f.n)].join(" ").toLowerCase().includes(q));
+    const lq=c===LIQ_CAT?lqBar(list,only):"";
+    if(!list.length&&!(lq&&lqOn()))return"";
     const so=SUBS[c]||[],subs=[...new Set(list.map(x=>x.p.sub||""))].sort((a,b)=>so.indexOf(a)-so.indexOf(b));
-    const body=subs.length===1&&subs[0]===""?listHTML(list,"k"+ci):subs.map((s,si)=>(s?`<h3 class="subh">${s}</h3>`:"")+listHTML(list.filter(x=>(x.p.sub||"")===s),"k"+ci+"-"+si)).join("");
-    return `<section id="c-${ci}"><h2>${c}. <span>${CAT_DESC[c]||""}</span>${EVENTS[c]?'<em class="ev">'+(EVENTS[c].label||EVENTS[c].buy+'+'+EVENTS[c].free+' 행사'+(EVENTS[c].ship?' · '+EVENTS[c].ship:'')+(EVENTS[c].sub?' ('+EVENTS[c].sub+'만 해당)':''))+'</em>':''}${DEALS[c]?'<em class="ev">'+DEALS[c].label+'</em>':''}</h2>${(()=>{const gs=GROUP_EVENTS.filter(g=>g.cat===c&&PRODUCTS.some(p=>p.cat===c&&g.test(p)));return gs.length?'<div class="evs"><b>📢 '+c+' 제품별 이벤트</b>'+gs.map(g=>'<span>- '+g.label+'</span>').join('')+'</div>':''})()}${(()=>{if(c!==NIC_CAT)return'';const vs=[...new Set(PRODUCTS.filter(p=>p.cat===c).flatMap(nicPct))].sort((a,b)=>a-b);if(vs.length<2)return'';return '<div class="nicf">'+['all',...vs].map(v=>`<button data-nic="${v}" class="${(v==='all'?nicF==null:nicF===v)?'on':''}">${v==='all'?'전체':v==='0'?'무니코틴':v+'%'}</button>`).join('')+'</div>'})()}${RELX_EVENT_ON&&RELX_BANNER&&RELX_BANNER.cat===c&&EVENT.title?`<div class="evb" data-evopen="1">${EVENT.img?`<img src="${EVENT.img}" alt="" loading="lazy" onerror="this.remove()">`:""}<div><b>${RELX_BANNER.title}</b><span>${RELX_BANNER.text}</span><em>${RELX_BANNER.more} ›</em></div></div>`:""}${body}</section>`;
+    const body=!list.length?`<div class="empty lqe">조건에 맞는 액상이 없어요.<br>조건을 하나 바꿔 보세요.</div>`:subs.length===1&&subs[0]===""?listHTML(list,"k"+ci):subs.map((s,si)=>(s?`<h3 class="subh">${s}</h3>`:"")+listHTML(list.filter(x=>(x.p.sub||"")===s),"k"+ci+"-"+si)).join("");
+    return `<section id="c-${ci}"><h2>${c}. <span>${CAT_DESC[c]||""}</span>${EVENTS[c]?'<em class="ev">'+(EVENTS[c].label||EVENTS[c].buy+'+'+EVENTS[c].free+' 행사'+(EVENTS[c].ship?' · '+EVENTS[c].ship:'')+(EVENTS[c].sub?' ('+EVENTS[c].sub+'만 해당)':''))+'</em>':''}${DEALS[c]?'<em class="ev">'+DEALS[c].label+'</em>':''}</h2>${(()=>{const gs=GROUP_EVENTS.filter(g=>g.cat===c&&PRODUCTS.some(p=>p.cat===c&&g.test(p)));return gs.length?'<div class="evs"><b>📢 '+c+' 제품별 이벤트</b>'+gs.map(g=>'<span>- '+g.label+'</span>').join('')+'</div>':''})()}${(()=>{if(c!==NIC_CAT)return'';const vs=[...new Set(PRODUCTS.filter(p=>p.cat===c).flatMap(nicPct))].sort((a,b)=>a-b);if(vs.length<2)return'';return '<div class="nicf">'+['all',...vs].map(v=>`<button data-nic="${v}" class="${(v==='all'?nicF==null:nicF===v)?'on':''}">${v==='all'?'전체':v==='0'?'무니코틴':v+'%'}</button>`).join('')+'</div>'})()}${RELX_EVENT_ON&&RELX_BANNER&&RELX_BANNER.cat===c&&EVENT.title?`<div class="evb" data-evopen="1">${EVENT.img?`<img src="${EVENT.img}" alt="" loading="lazy" onerror="this.remove()">`:""}<div><b>${RELX_BANNER.title}</b><span>${RELX_BANNER.text}</span><em>${RELX_BANNER.more} ›</em></div></div>`:""}${lq}${body}</section>`;
   }).join("");
   $("secs").innerHTML=html||`<div class="empty">검색 결과가 없어요.</div>`;sync();
 }
@@ -417,10 +453,12 @@ function detail(){
   let mid;
   if(p.single){const f=p.flavors[0],[c,t]=dot(f.s),out=f.s==="없음",q=(cart[kf(0,null)]||{}).q||0;
     mid=`<div class="one"><div class="st ${c}" style="margin:0">${t}</div>${out?`<button class="add" disabled>품절</button>`:q?qtyH(0,q):`<button class="add" data-fa="0">담기</button>`}</div>`}
-  else mid=`<div class="lab">${p.opt} 선택 · 여러 개 담을 수 있어요</div><div class="fg">`+p.flavors.map((f,fi)=>{
+  else{const flt=p.cat===LIQ_CAT&&lqOn()&&!lqAll&&p.flavors.some(f=>lqHit(f)),hid=flt?p.flavors.filter((f,fi)=>!lqHit(f)&&!qOf(cur,fi)).length:0;
+   mid=`<div class="lab">${p.opt} 선택 · 여러 개 담을 수 있어요</div>${hid?`<div class="lqs in"><span>고른 필터에 맞는 ${p.opt}만 보여요</span><button data-lqall="1">전체 ${p.opt} 보기</button></div>`:""}<div class="fg">`+p.flavors.map((f,fi)=>{
+    if(flt&&!lqHit(f)&&!qOf(cur,fi))return"";
     const [c,t]=dot(f.s),out=f.s==="없음",n=nicOf(f,fi),q=(cart[kf(fi,n)]||{}).q||0,all=Object.values(cart).filter(l=>l.pi===cur&&l.fi===fi).reduce((a,l)=>a+l.q,0);
     return `<div class="ft ${out?"out":""}">${ph(f.img,f.n)}<b>${f.n}</b>${f.d?`<div class="fd">${f.d}</div>`:""}${pmin(p)!==pmax(p)?`<div class="tp">${won(fp(p,f))}</div>`:""}${f.ohm!=null||f.ml!=null?`<div class="sp">${spec(p,f)}</div>`:""}<div class="st ${c}">${t}</div>
-    ${out?`<button class="add" disabled>품절</button>`:(q?qtyH(fi,q):`<button class="add" data-fa="${fi}">담기</button>`)+boxBtn(p,fi)}${all>q?`<div class="sm">전체 ${all}개 담음</div>`:""}</div>`}).join("")+`</div>`;
+    ${out?`<button class="add" disabled>품절</button>`:(q?qtyH(fi,q):`<button class="add" data-fa="${fi}">담기</button>`)+boxBtn(p,fi)}${all>q?`<div class="sm">전체 ${all}개 담음</div>`:""}</div>`}).join("")+`</div>`}
   $("pbody").innerHTML=`<button class="px" id="px">✕</button>
   <div class="phead">${ph(p.img,p.name)}<div><div class="nm">${p.name}</div><div class="pr">${pmin(p)===pmax(p)?won(p.price):won(pmin(p))+" ~ "+won(pmax(p))}</div>${sp?`<div class="sp">${sp}</div>`:""}<div class="fl" style="flex:none">${p.desc||""}</div></div></div>
   ${mid}${infoBlk(p)}${blk("사용방법",p.usage,p.usageImg)}${blk("주의사항",WARN,[])}
@@ -438,7 +476,7 @@ function setQ(pi,fi,n){const f=PRODUCTS[pi].flavors[fi],k=pi+"|"+fi+"|",l=cart[k
 const qOf=(pi,fi)=>(cart[pi+"|"+fi+"|"]||{}).q||0;
 function add(fi,d){return setQ(cur,fi,qOf(cur,fi)+d)}
 function addQ(i){const ok=setQ(i,0,qOf(i,0)+1);sync();return ok}
-function openP(i){cur=i;sel={};$("pov").hidden=false;detail();$("pbody").scrollTop=0;sync();try{history.replaceState(null,"","#p-"+PRODUCTS[i].id)}catch(e){}}
+function openP(i){cur=i;sel={};lqAll=false;$("pov").hidden=false;detail();$("pbody").scrollTop=0;sync();try{history.replaceState(null,"","#p-"+PRODUCTS[i].id)}catch(e){}}
 function closeP(){cur=null;$("pov").hidden=true;sync();try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
 const exPrice=(l)=>{const p=PRODUCTS[l.pi];return (RELX_GIFT.excludePrices||[]).includes(fp(p,p.flavors[l.fi]))};
 function bonus(){return Object.entries(EVENTS).map(([cat,e])=>{const ls=Object.values(cart).filter(l=>PRODUCTS[l.pi].cat===cat&&(!e.sub||PRODUCTS[l.pi].sub===e.sub)&&!GROUP_EVENTS.some(g=>g.cat===cat&&g.test(PRODUCTS[l.pi]))),q=ls.reduce((a,l)=>a+l.q,0),isR=cat===RELX_CAT&&RELX_EVENT_ON,qe=ls.reduce((a,l)=>a+(isR&&exPrice(l)?0:l.q),0);return {cat,lab:e.short||cat+(e.sub?' '+e.sub:''),buy:e.buy,free:e.free,ship:e.ship,q,n:Math.floor(q/e.buy)*e.free,nd:isR?Math.floor(qe/e.buy):0,qx:q-qe}}).filter(b=>b.q>0)}
@@ -495,6 +533,7 @@ function cartUI(){
 document.addEventListener("focusin",e=>{if(e.target.classList&&e.target.classList.contains("qn"))e.target.select()});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList&&e.target.classList.contains("qn"))e.target.blur()});
 document.addEventListener("change",e=>{const t=e.target,d=t.dataset||{};
+  if(d.lq!==undefined){if(t.value)lqF[d.lq]=t.value;else delete lqF[d.lq];for(const x in lim)delete lim[x];render();return}
   if(d.fq!==undefined){setQ(cur,+d.fq,t.value);keepDetail();sync()}
   else if(d.cq){const l=cart[d.cq];if(l){setQ(l.pi,l.fi,t.value);cartUI()}}});
 document.addEventListener("click",ev=>{
@@ -512,6 +551,9 @@ document.addEventListener("click",ev=>{
   if(d.cm){if(--cart[d.cm].q<=0)delete cart[d.cm];return cartUI()}
   if(t.closest&&t.closest("[data-evopen]"))return openEvent();
   if(d.evd){const b=bonus().find(x=>x.cat===RELX_CAT);if(b)evDev=Math.max(0,Math.min(evDev+(+d.evd),b.nd,b.n));return cartUI()}
+  if(d.lq!==undefined)return;
+  if(d.lqreset){lqF={};render();return}
+  if(d.lqall){lqAll=true;return keepDetail()}
   if(d.nic!==undefined){nicF=d.nic==="all"?null:d.nic;render();return}
   if(d.gevd){const [k,v]=d.gevd.split(":"),x=gbonus().find(y=>y.g.key===k);if(x)gDev[k]=Math.max(0,Math.min((gDev[k]||0)+(+v),x.n));return cartUI()}
   if(d.gcol){const [k,i,c]=d.gcol.split(":");(gCols[k]=gCols[k]||[])[+i]=c;return cartUI()}
@@ -566,7 +608,7 @@ function fromRows(rows){
     const cat=get(r,"카테고리"),name=get(r,"제품명");if(!cat||!name)return;
     const sub=get(r,"소분류"),brand=get(r,"브랜드"),key=[cat,sub,brand,name].join("|");
     let p=map.get(key);
-    if(!p){p={cat,sub:sub||undefined,brand:brand||undefined,name,price:0,img:"",tag:"",opt:"",desc:"",usage:"",usageImg:[],info:"",infoImg:[],id:"",flavors:[]};map.set(key,p);out.push(p)}
+    if(!p){p={raw:null,cat,sub:sub||undefined,brand:brand||undefined,name,price:0,img:"",tag:"",opt:"",desc:"",usage:"",usageImg:[],info:"",infoImg:[],id:"",flavors:[]};map.set(key,p);out.push(p)}
     if(!p.mlText)p.mlText=mlMulti(get(r,"용량ml"));
     if(!p.price)p.price=num(get(r,"가격"))||0;
     if(!p.img)p.img=img(get(r,"제품사진"));
@@ -580,13 +622,13 @@ function fromRows(rows){
     if(!p.info)p.info=get(r,"제품정보");
     if(!p.infoImg.length)p.infoImg=imgs(get(r,"제품정보사진"));
     if(!p.id)p.id=get(r,"링크이름").toLowerCase().replace(/[^a-z0-9-]/g,"");
-    p.flavors.push({n:get(r,"선택항목"),img:img(get(r,"선택항목사진")),s:stock(get(r,"재고")),max:num(get(r,"최대수량")),ml:mlMulti(get(r,"용량ml"))?undefined:num(get(r,"용량ml")),ohm:num(get(r,"저항(옴)")),d:get(r,"선택항목설명"),price:num(get(r,"가격"))});
+    p.flavors.push({raw:{menthol:get(r,"멘솔"),taste:get(r,"맛분류"),nicotine:get(r,"니코틴")},n:get(r,"선택항목"),img:img(get(r,"선택항목사진")),s:stock(get(r,"재고")),max:num(get(r,"최대수량")),ml:mlMulti(get(r,"용량ml"))?undefined:num(get(r,"용량ml")),ohm:num(get(r,"저항(옴)")),d:get(r,"선택항목설명"),price:num(get(r,"가격"))});
   });
   out.forEach((p,i)=>{
     if(!p.id||out.some((o,j)=>j<i&&o.id===p.id))p.id="p"+(i+1);
     {const m0=p.flavors.find(f=>f.ml!=null&&f.ml!=="");if(m0)p.flavors.forEach(f=>{if(f.ml==null||f.ml==="")f.ml=m0.ml})}
     const fl=p.flavors,same=k=>fl.every(f=>f[k]===fl[0][k])?fl[0][k]:undefined;
-    if(fl.length===1&&!fl[0].n){const f=fl[0];delete f.price;p.s=f.s;p.max=f.max;p.ml=f.ml;p.ohm=f.ohm;delete p.flavors;return}
+    if(fl.length===1&&!fl[0].n){const f=fl[0];delete f.price;p.raw=f.raw;p.s=f.s;p.max=f.max;p.ml=f.ml;p.ohm=f.ohm;delete p.flavors;return}
     fl.forEach((f,k)=>{if(!f.n)f.n="기본 "+(k+1);if(f.price===p.price)delete f.price});
     p.ml=same("ml");p.ohm=same("ohm");
     fl.forEach(f=>{if(f.ml===p.ml)delete f.ml;if(f.ohm===p.ohm)delete f.ohm});
