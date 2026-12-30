@@ -355,17 +355,17 @@ PRODUCTS.push(
 );
 // ===== 액상 골라보기 (멘솔 / 맛 / 니코틴) =====
 // 시트에 "멘솔", "맛분류", "니코틴" 칸을 만들고 맛마다 적으면 그 값이 먼저 적용돼요.
-//   멘솔: 있음 / 없음   맛분류: 과일, 디저트·음료, 차·티, 연초, 연초 디저트, 퓨어멘솔   니코틴: 있음 / 없음
+//   멘솔: 있음 / 없음   맛분류: 과일, 디저트·음료, 차·티, 연초, 연초 디저트, 민트·퓨어멘솔   니코틴: 있음 / 없음
 // 시트에 안 적은 맛은 아래 기본값을 써요. (제품명에 key 글자가 들어 있으면 적용, only 는 그 맛만 다르게)
 // 여기에도 없는 값은 "확인 전"이라서, 그 조건을 고르면 목록에서 빠져요.
-const LIQ_CAT="액상", LIQ_TASTES=["과일","디저트·음료","차·티","연초","연초 디저트","퓨어멘솔"];
+const LIQ_CAT="액상", LIQ_TASTES=["과일","디저트·음료","차·티","연초","연초 디저트","민트·퓨어멘솔"];
 const LIQ_BASE=[
  {key:"펀치밤",taste:"과일",menthol:"있음",nicotine:"있음",only:{"요거트":{taste:"디저트·음료"}}},
  {key:"메가킥",taste:"과일",menthol:"있음",nicotine:"있음",only:{"소다":{taste:"디저트·음료"}}},
  {key:"메가엣지",taste:"과일",menthol:"있음",nicotine:"있음"},
  {key:"노멘",taste:"과일",menthol:"없음",nicotine:"있음"},
  {key:"만랩",taste:"디저트·음료",menthol:"있음",nicotine:"있음",only:{"콘치즈":{menthol:"없음"}}},
- {key:"스팩",taste:"과일",menthol:"있음",nicotine:"있음",only:{"스노우플라워":{taste:"퓨어멘솔"},"페퍼민트":{taste:"차·티"}}},
+ {key:"스팩",taste:"과일",menthol:"있음",nicotine:"있음",only:{"스노우플라워":{taste:"민트·퓨어멘솔"},"페퍼민트":{taste:"차·티"}}},
  {key:"와카",taste:"과일",menthol:"있음",nicotine:"있음"}
 ];
 /* ============================ */
@@ -374,7 +374,7 @@ const NIC_CAT="일회용";let nicF=null;const nicPct=p=>{const m=(p.name.match(/
 const LQ=[["menthol","멘솔",["있음","없음"]],["taste","맛",LIQ_TASTES],["nicotine","니코틴",["있음","없음"]]];
 let lqF={},lqAll=false;
 const lqYN=s=>/없|제로|무|^\s*(x|no|zero|0)\s*$/i.test(s||"")?"없음":/있|유|^\s*(o|yes)\s*$/i.test(s||"")?"있음":"";
-const lqTaste=s=>(s||"").split(/[,\n]/).map(x=>/연초/.test(x)?(/디저트/.test(x)?"연초 디저트":"연초"):/디저트|음료/.test(x)?"디저트·음료":/차|티/.test(x)?"차·티":/멘솔|민트/.test(x)?"퓨어멘솔":/과일/.test(x)?"과일":"").filter(Boolean);
+const lqTaste=s=>(s||"").split(/[,\n]/).map(x=>/연초/.test(x)?(/디저트/.test(x)?"연초 디저트":"연초"):/디저트|음료/.test(x)?"디저트·음료":/차|티/.test(x)?"차·티":/멘솔|민트/.test(x)?"민트·퓨어멘솔":/과일/.test(x)?"과일":"").filter(Boolean);
 const lqOn=()=>Object.keys(lqF).length>0;
 const lqHit=(f,F=lqF)=>Object.keys(F).every(k=>(f.lq[k]||[]).includes(F[k]));
 function lqPrep(p){if(p.cat!==LIQ_CAT)return;const sq=s=>(s||"").replace(/\s/g,""),b=LIQ_BASE.find(x=>sq(p.name).includes(sq(x.key)))||{};
